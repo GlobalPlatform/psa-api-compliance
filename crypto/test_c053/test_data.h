@@ -1,5 +1,6 @@
 /** @file
  * Copyright (c) 2019-2025, Arm Limited or its affiliates. All rights reserved.
+ * Copyright 2026 GlobalPlatform, Inc. and contributors
  * SPDX-License-Identifier : Apache-2.0
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -16,10 +17,15 @@
 **/
 
 #include "test_crypto_common.h"
+#include "pqc_vectors/ml_dsa/ml_dsa_vectors.h"
+#include "pqc_vectors/slh_dsa/slh_dsa_vectors.h"
+#include "pqc_vectors/lms_hss/lms_hss_vectors.h"
+#include "pqc_vectors/xmss/xmss_vectors.h"
 
 typedef struct {
     char                    test_desc[75];
     psa_key_type_t          type;
+    size_t                  bits;
     const uint8_t          *data;
     size_t                  data_length;
     psa_key_usage_t         usage_flags;
@@ -35,7 +41,9 @@ typedef struct {
 #if ((defined(ARCH_TEST_RSA_1024) && (defined(ARCH_TEST_RSA_PKCS1V15_SIGN) || \
       defined(ARCH_TEST_RSA_PKCS1V15_SIGN_RAW) || defined(ARCH_TEST_SHA256))) || \
       (defined(ARCH_TEST_SHA256) && (defined(ARCH_TEST_DETERMINISTIC_ECDSA) || \
-      defined(ARCH_TEST_ECC_CURVE_SECP256R1))))
+      defined(ARCH_TEST_ECC_CURVE_SECP256R1))) || defined(ARCH_TEST_ML_DSA) || \
+      defined(ARCH_TEST_SLH_DSA) || defined(ARCH_TEST_LMS) || defined(ARCH_TEST_HSS) || \
+      defined(ARCH_TEST_XMSS) || defined(ARCH_TEST_XMSS_MT))
 
 static const test_data check1[] = {
 #ifdef ARCH_TEST_RSA_1024
@@ -268,6 +276,136 @@ static const test_data check1[] = {
     .signature_length          = 114,
     .expected_status           = PSA_SUCCESS
 },
+#endif
+
+#ifdef ARCH_TEST_ML_DSA
+{
+    .test_desc          = "Test psa_verify_message - Deterministic ML-DSA-44\n",
+    .type               = PSA_KEY_TYPE_ML_DSA_KEY_PAIR,
+    .bits               = 128,
+    .data               = ml_dsa_seed,
+    .data_length        = ML_DSA_SEED_SIZE,
+    .usage_flags        = PSA_KEY_USAGE_SIGN_MESSAGE | PSA_KEY_USAGE_VERIFY_MESSAGE,
+    .alg                = PSA_ALG_DETERMINISTIC_ML_DSA,
+    .input              = ml_dsa_message,
+    .input_length       = ML_DSA_MESSAGE_SIZE,
+    .signature          = ml_dsa_signature,
+    .signature_length   = ML_DSA_44_SIGNATURE_SIZE,
+    .expected_status    = PSA_SUCCESS
+},
+{
+    .test_desc          = "Test psa_verify_message - Deterministic ML-DSA-87\n",
+    .type               = PSA_KEY_TYPE_ML_DSA_KEY_PAIR,
+    .bits               = 256,
+    .data               = ml_dsa_seed,
+    .data_length        = ML_DSA_SEED_SIZE,
+    .usage_flags        = PSA_KEY_USAGE_SIGN_MESSAGE | PSA_KEY_USAGE_VERIFY_MESSAGE,
+    .alg                = PSA_ALG_DETERMINISTIC_ML_DSA,
+    .input              = ml_dsa_message,
+    .input_length       = ML_DSA_MESSAGE_SIZE,
+    .signature          = ml_dsa_signature,
+    .signature_length   = ML_DSA_87_SIGNATURE_SIZE,
+    .expected_status    = PSA_SUCCESS
+},
+#endif
+
+#ifdef ARCH_TEST_SLH_DSA
+{
+    .test_desc        = "Test psa_verify_message - Deterministic SLH-DSA SHA2-128f\n",
+    .type             = PSA_KEY_TYPE_SLH_DSA_PUBLIC_KEY(PSA_SLH_DSA_FAMILY_SHA2_F),
+    .bits             = 128,
+    .data             = slh_dsa_sha2_128f_public_key,
+    .data_length      = SLH_DSA_SHA2_128F_PUBLIC_KEY_SIZE,
+    .usage_flags      = PSA_KEY_USAGE_VERIFY_MESSAGE,
+    .alg              = PSA_ALG_DETERMINISTIC_SLH_DSA,
+    .input            = slh_dsa_sha2_128f_message,
+    .input_length     = SLH_DSA_SHA2_128F_MESSAGE_SIZE,
+    .signature        = slh_dsa_sha2_128f_expected_signature,
+    .signature_length = SLH_DSA_SHA2_128F_SIGNATURE_SIZE,
+    .expected_status  = PSA_SUCCESS
+},
+{
+    .test_desc        = "Test psa_verify_message - Deterministic SLH-DSA SHA2-256f\n",
+    .type             = PSA_KEY_TYPE_SLH_DSA_PUBLIC_KEY(PSA_SLH_DSA_FAMILY_SHA2_F),
+    .bits             = 256,
+    .data             = slh_dsa_sha2_256f_public_key,
+    .data_length      = SLH_DSA_SHA2_256F_PUBLIC_KEY_SIZE,
+    .usage_flags      = PSA_KEY_USAGE_VERIFY_MESSAGE,
+    .alg              = PSA_ALG_DETERMINISTIC_SLH_DSA,
+    .input            = slh_dsa_sha2_256f_message,
+    .input_length     = SLH_DSA_SHA2_256F_MESSAGE_SIZE,
+    .signature        = slh_dsa_sha2_256f_expected_signature,
+    .signature_length = SLH_DSA_SHA2_256F_SIGNATURE_SIZE,
+    .expected_status  = PSA_SUCCESS
+},
+#endif
+
+#ifdef ARCH_TEST_LMS
+{
+    .test_desc        = "Test psa_verify_message - LMS algorithm\n",
+    .type             = PSA_KEY_TYPE_LMS_PUBLIC_KEY,
+    .bits             = 256,
+    .data             = lms_tc1_public_key,
+    .data_length      = LMS_TC1_PUBLIC_KEY_SIZE,
+    .usage_flags      = PSA_KEY_USAGE_VERIFY_MESSAGE,
+    .alg              = PSA_ALG_LMS,
+    .input            = lms_tc1_message,
+    .input_length     = LMS_TC1_MESSAGE_SIZE,
+    .signature        = lms_tc1_signature,
+    .signature_length = LMS_TC1_SIGNATURE_SIZE,
+    .expected_status  = PSA_SUCCESS
+},
+#endif
+
+#ifdef ARCH_TEST_HSS
+{
+    .test_desc        = "Test psa_verify_message - HSS algorithm\n",
+    .type             = PSA_KEY_TYPE_HSS_PUBLIC_KEY,
+    .bits             = 256,
+    .data             = hss_tc2_public_key,
+    .data_length      = HSS_TC2_PUBLIC_KEY_SIZE,
+    .usage_flags      = PSA_KEY_USAGE_VERIFY_MESSAGE,
+    .alg              = PSA_ALG_HSS,
+    .input            = hss_tc2_message,
+    .input_length     = HSS_TC2_MESSAGE_SIZE,
+    .signature        = hss_tc2_signature,
+    .signature_length = HSS_TC2_SIGNATURE_SIZE,
+    .expected_status  = PSA_SUCCESS
+},
+#endif
+
+#ifdef ARCH_TEST_XMSS
+{
+    .test_desc        = "Test psa_verify_message - XMSS algorithm\n",
+    .type             = PSA_KEY_TYPE_XMSS_PUBLIC_KEY,
+    .bits             = 256,
+    .data             = xmss_sha2_10_256_public_key,
+    .data_length      = XMSS_SHA2_10_256_PUBLIC_KEY_SIZE,
+    .usage_flags      = PSA_KEY_USAGE_VERIFY_MESSAGE,
+    .alg              = PSA_ALG_XMSS,
+    .input            = xmss_sha2_10_256_message,
+    .input_length     = XMSS_SHA2_10_256_MESSAGE_SIZE,
+    .signature        = xmss_sha2_10_256_signature,
+    .signature_length = XMSS_SHA2_10_256_SIGNATURE_SIZE,
+    .expected_status  = PSA_SUCCESS
+},
+#endif
+
+#ifdef ARCH_TEST_XMSS_MT
+{
+    .test_desc        = "Test psa_verify_message - XMSSMT algorithm\n",
+    .type             = PSA_KEY_TYPE_XMSS_MT_PUBLIC_KEY,
+    .bits             = 256,
+    .data             = xmssmt_sha2_20_2_256_public_key,
+    .data_length      = XMSSMT_SHA2_20_2_256_PUBLIC_KEY_SIZE,
+    .usage_flags      = PSA_KEY_USAGE_VERIFY_MESSAGE,
+    .alg              = PSA_ALG_XMSS_MT,
+    .input            = xmssmt_sha2_20_2_256_message,
+    .input_length     = XMSSMT_SHA2_20_2_256_MESSAGE_SIZE,
+    .signature        = xmssmt_sha2_20_2_256_signature,
+    .signature_length = XMSSMT_SHA2_20_2_256_SIGNATURE_SIZE,
+    .expected_status  = PSA_SUCCESS
+}
 #endif
 
 };

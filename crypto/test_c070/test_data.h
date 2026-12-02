@@ -1,5 +1,6 @@
 /** @file
  * Copyright (c) 2024, Arm Limited or its affiliates. All rights reserved.
+ * Copyright 2026 GlobalPlatform, Inc. and contributors
  * SPDX-License-Identifier : Apache-2.0
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -158,7 +159,7 @@ static const test_data check1[] = {
 #endif
 #ifdef ARCH_TEST_SPAKE2P_MATTER
 {
-  .test_desc       = "Test psa_pake_set_role - SPAKE2P MATTER - Invlid key type\n",
+  .test_desc       = "Test psa_pake_set_role - SPAKE2P MATTER - Invalid key type\n",
   .type            = PSA_KEY_TYPE_SPAKE2P_PUBLIC_KEY(PSA_ECC_FAMILY_SECP_R1),
   .data            = spake2p_pub_key,
   .data_length     = 97,
@@ -183,8 +184,33 @@ static const test_data check1[] = {
   .role             = 0x5,
   .key_confirmation = 1,
   .expected_status  = PSA_ERROR_INVALID_ARGUMENT
- },
+},
 #endif
-
+#ifdef ARCH_TEST_WPA3_SAE
+{
+  .test_desc        = "Test psa_pake_set_role - WPA3-SAE SHA256\n",
+  .type             = PSA_KEY_TYPE_PASSWORD,
+  .data             = input_password,
+  .data_length      = INPUT_PASSWORD_LEN,
+  .usage_flag       = PSA_KEY_USAGE_DERIVE,
+  .alg              = PSA_ALG_WPA3_SAE_FIXED(PSA_ALG_SHA_256),
+  .pake_primitive   = PSA_PAKE_PRIMITIVE(PSA_PAKE_PRIMITIVE_TYPE_ECC, PSA_ECC_FAMILY_SECP_R1, 256),
+  .role             = PSA_PAKE_ROLE_NONE,
+  .key_confirmation = PSA_PAKE_CONFIRMED_KEY,
+  .expected_status  = PSA_SUCCESS
+},
+{
+  .test_desc        = "Test psa_pake_set_role - WPA3-SAE SHA256 - Invalid role\n",
+  .type             = PSA_KEY_TYPE_PASSWORD,
+  .data             = input_password,
+  .data_length      = INPUT_PASSWORD_LEN,
+  .usage_flag       = PSA_KEY_USAGE_DERIVE,
+  .alg              = PSA_ALG_WPA3_SAE_FIXED(PSA_ALG_SHA_256),
+  .pake_primitive   = PSA_PAKE_PRIMITIVE(PSA_PAKE_PRIMITIVE_TYPE_ECC, PSA_ECC_FAMILY_SECP_R1, 256),
+  .role             = PSA_PAKE_ROLE_CLIENT,
+  .key_confirmation = PSA_PAKE_CONFIRMED_KEY,
+  .expected_status  = PSA_ERROR_INVALID_ARGUMENT
+},
+#endif
 };
 #endif

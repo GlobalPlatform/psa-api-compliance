@@ -1,5 +1,6 @@
 /** @file
  * Copyright (c) 2018-2026, Arm Limited or its affiliates. All rights reserved.
+ * Copyright 2026 GlobalPlatform, Inc. and contributors
  * SPDX-License-Identifier : Apache-2.0
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -53,9 +54,7 @@ int32_t val_entry(void)
     /* Compliance header print */
     if (test_id == VAL_INVALID_TEST_ID)
     {
-        val_print(ALWAYS, "\n***** PSA API Compliance tests - Version %d.",
-                                                                         PSA_ACS_MAJOR_VER);
-        val_print(ALWAYS, "%d *****\n", PSA_ACS_MINOR_VER);
+        val_print(ALWAYS, "\n***** PSA API Compliance tests - " PSA_ACS_RELEASE " *****\n", 0);
     }
 
     /* Call dispatcher routine*/

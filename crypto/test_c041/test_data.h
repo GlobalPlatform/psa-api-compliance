@@ -1,5 +1,6 @@
 /** @file
  * Copyright (c) 2019-2023, 2025-2026, Arm Limited or its affiliates. All rights reserved.
+ * Copyright 2026 GlobalPlatform, Inc. and contributors
  * SPDX-License-Identifier : Apache-2.0
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -16,10 +17,13 @@
 **/
 
 #include "test_crypto_common.h"
+#include "pqc_vectors/ml_dsa/ml_dsa_vectors.h"
+#include "pqc_vectors/slh_dsa/slh_dsa_vectors.h"
 
 typedef struct {
     char                    test_desc[75];
     psa_key_type_t          type;
+    size_t                  bits;
     const uint8_t          *data;
     size_t                  data_length;
     psa_key_usage_t         usage_flags;
@@ -312,6 +316,134 @@ static const test_data check1[] = {
     .expected_signature_length = 132,
     .expected_status = PSA_SUCCESS
 },
+#endif
+#endif
+#if defined(ARCH_TEST_ML_DSA) && defined(ARCH_TEST_SHA256)
+{
+    .test_desc                 = "Test psa_sign_hash - Hash ML-DSA-44\n",
+    .type                      = PSA_KEY_TYPE_ML_DSA_KEY_PAIR,
+    .bits                      = 128,
+    .data                      = ml_dsa_seed,
+    .data_length               = ML_DSA_SEED_SIZE,
+    .usage_flags               = PSA_KEY_USAGE_SIGN_HASH | PSA_KEY_USAGE_VERIFY_HASH,
+    .alg                       = PSA_ALG_HASH_ML_DSA(PSA_ALG_SHA_256),
+    .hash                      = ml_dsa_hash,
+    .hash_length               = ML_DSA_HASH_SIZE,
+    .signature                 = ml_dsa_signature,
+    .signature_size            = BUFFER_SIZE_HIGH,
+    .expected_signature_length = ML_DSA_44_SIGNATURE_SIZE,
+    .expected_status           = PSA_SUCCESS
+},
+{
+    .test_desc                 = "Test psa_sign_hash - Deterministic Hash ML-DSA-44\n",
+    .type                      = PSA_KEY_TYPE_ML_DSA_KEY_PAIR,
+    .bits                      = 128,
+    .data                      = ml_dsa_seed,
+    .data_length               = ML_DSA_SEED_SIZE,
+    .usage_flags               = PSA_KEY_USAGE_SIGN_HASH | PSA_KEY_USAGE_VERIFY_HASH,
+    .alg                       = PSA_ALG_DETERMINISTIC_HASH_ML_DSA(PSA_ALG_SHA_256),
+    .hash                      = ml_dsa_hash,
+    .hash_length               = ML_DSA_HASH_SIZE,
+    .signature                 = ml_dsa_signature,
+    .signature_size            = BUFFER_SIZE_HIGH,
+    .expected_signature_length = ML_DSA_44_SIGNATURE_SIZE,
+    .expected_status           = PSA_SUCCESS
+},
+{
+    .test_desc                 = "Test psa_sign_hash - Hash ML-DSA-87\n",
+    .type                      = PSA_KEY_TYPE_ML_DSA_KEY_PAIR,
+    .bits                      = 256,
+    .data                      = ml_dsa_seed,
+    .data_length               = ML_DSA_SEED_SIZE,
+    .usage_flags               = PSA_KEY_USAGE_SIGN_HASH | PSA_KEY_USAGE_VERIFY_HASH,
+    .alg                       = PSA_ALG_HASH_ML_DSA(PSA_ALG_SHA_256),
+    .hash                      = ml_dsa_hash,
+    .hash_length               = ML_DSA_HASH_SIZE,
+    .signature                 = ml_dsa_signature,
+    .signature_size            = BUFFER_SIZE_HIGH,
+    .expected_signature_length = ML_DSA_87_SIGNATURE_SIZE,
+    .expected_status           = PSA_SUCCESS
+},
+{
+    .test_desc                 = "Test psa_sign_hash - Deterministic Hash ML-DSA-87\n",
+    .type                      = PSA_KEY_TYPE_ML_DSA_KEY_PAIR,
+    .bits                      = 256,
+    .data                      = ml_dsa_seed,
+    .data_length               = ML_DSA_SEED_SIZE,
+    .usage_flags               = PSA_KEY_USAGE_SIGN_HASH | PSA_KEY_USAGE_VERIFY_HASH,
+    .alg                       = PSA_ALG_DETERMINISTIC_HASH_ML_DSA(PSA_ALG_SHA_256),
+    .hash                      = ml_dsa_hash,
+    .hash_length               = ML_DSA_HASH_SIZE,
+    .signature                 = ml_dsa_signature,
+    .signature_size            = BUFFER_SIZE_HIGH,
+    .expected_signature_length = ML_DSA_87_SIGNATURE_SIZE,
+    .expected_status           = PSA_SUCCESS
+},
+#endif
+#ifdef ARCH_TEST_SLH_DSA
+#ifdef ARCH_TEST_SHA256
+{
+    .test_desc                 = "Test psa_sign_hash - Hash SLH-DSA SHA2-128f\n",
+    .type                      = PSA_KEY_TYPE_SLH_DSA_KEY_PAIR(PSA_SLH_DSA_FAMILY_SHA2_F),
+    .bits                      = 128,
+    .data                      = slh_dsa_sha2_128f_key_pair,
+    .data_length               = SLH_DSA_SHA2_128F_KEY_PAIR_SIZE,
+    .usage_flags               = PSA_KEY_USAGE_SIGN_HASH | PSA_KEY_USAGE_VERIFY_HASH,
+    .alg                       = PSA_ALG_HASH_SLH_DSA(PSA_ALG_SHA_256),
+    .hash                      = slh_dsa_sha2_128f_hash,
+    .hash_length               = SLH_DSA_SHA2_128F_HASH_SIZE,
+    .signature                 = slh_dsa_sha2_128f_signature,
+    .signature_size            = SLH_DSA_SHA2_128F_SIGNATURE_SIZE,
+    .expected_signature_length = SLH_DSA_SHA2_128F_SIGNATURE_SIZE,
+    .expected_status           = PSA_SUCCESS
+},
+{
+    .test_desc                 = "Test psa_sign_hash - Deterministic Hash SLH-DSA SHA2-128f\n",
+    .type                      = PSA_KEY_TYPE_SLH_DSA_KEY_PAIR(PSA_SLH_DSA_FAMILY_SHA2_F),
+    .bits                      = 128,
+    .data                      = slh_dsa_sha2_128f_key_pair,
+    .data_length               = SLH_DSA_SHA2_128F_KEY_PAIR_SIZE,
+    .usage_flags               = PSA_KEY_USAGE_SIGN_HASH | PSA_KEY_USAGE_VERIFY_HASH,
+    .alg                       = PSA_ALG_DETERMINISTIC_HASH_SLH_DSA(PSA_ALG_SHA_256),
+    .hash                      = slh_dsa_sha2_128f_hash,
+    .hash_length               = SLH_DSA_SHA2_128F_HASH_SIZE,
+    .signature                 = slh_dsa_sha2_128f_signature,
+    .signature_size            = SLH_DSA_SHA2_128F_SIGNATURE_SIZE,
+    .expected_signature_length = SLH_DSA_SHA2_128F_SIGNATURE_SIZE,
+    .expected_status           = PSA_SUCCESS
+},
+#endif
+#ifdef ARCH_TEST_SHA512
+{
+    .test_desc                 = "Test psa_sign_hash - Hash SLH-DSA SHA2-256f\n",
+    .type                      = PSA_KEY_TYPE_SLH_DSA_KEY_PAIR(PSA_SLH_DSA_FAMILY_SHA2_F),
+    .bits                      = 256,
+    .data                      = slh_dsa_sha2_256f_key_pair,
+    .data_length               = SLH_DSA_SHA2_256F_KEY_PAIR_SIZE,
+    .usage_flags               = PSA_KEY_USAGE_SIGN_HASH | PSA_KEY_USAGE_VERIFY_HASH,
+    .alg                       = PSA_ALG_HASH_SLH_DSA(PSA_ALG_SHA_512),
+    .hash                      = slh_dsa_sha2_256f_hash,
+    .hash_length               = SLH_DSA_SHA2_256F_HASH_SIZE,
+    .signature                 = slh_dsa_sha2_256f_signature,
+    .signature_size            = SLH_DSA_SHA2_256F_SIGNATURE_SIZE,
+    .expected_signature_length = SLH_DSA_SHA2_256F_SIGNATURE_SIZE,
+    .expected_status           = PSA_SUCCESS
+},
+{
+    .test_desc                 = "Test psa_sign_hash - Deterministic Hash SLH-DSA SHA2-256f\n",
+    .type                      = PSA_KEY_TYPE_SLH_DSA_KEY_PAIR(PSA_SLH_DSA_FAMILY_SHA2_F),
+    .bits                      = 256,
+    .data                      = slh_dsa_sha2_256f_key_pair,
+    .data_length               = SLH_DSA_SHA2_256F_KEY_PAIR_SIZE,
+    .usage_flags               = PSA_KEY_USAGE_SIGN_HASH | PSA_KEY_USAGE_VERIFY_HASH,
+    .alg                       = PSA_ALG_DETERMINISTIC_HASH_SLH_DSA(PSA_ALG_SHA_512),
+    .hash                      = slh_dsa_sha2_256f_hash,
+    .hash_length               = SLH_DSA_SHA2_256F_HASH_SIZE,
+    .signature                 = slh_dsa_sha2_256f_signature,
+    .signature_size            = SLH_DSA_SHA2_256F_SIGNATURE_SIZE,
+    .expected_signature_length = SLH_DSA_SHA2_256F_SIGNATURE_SIZE,
+    .expected_status           = PSA_SUCCESS
+}
 #endif
 #endif
 };

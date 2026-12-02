@@ -1,5 +1,6 @@
 #/** @file
 # * Copyright (c) 2019-2026, Arm Limited or its affiliates. All rights reserved.
+# * Copyright 2026 GlobalPlatform, Inc. and contributors
 # * SPDX-License-Identifier : Apache-2.0
 # *
 # * Licensed under the Apache License, Version 2.0 (the "License");
@@ -100,5 +101,22 @@ test_c077
 test_c078
 test_c079
 test_c080
+test_c081
+test_c082
+test_c083
+test_c084
+test_c085
+test_c086
+test_c087
+test_c088
+test_c089
+test_c090
+test_c091
+test_c092
+test_c093
+test_c094
+test_c095
+test_c096
+test_c097
 
 (END)

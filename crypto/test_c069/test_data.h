@@ -1,5 +1,6 @@
 /** @file
  * Copyright (c) 2024, Arm Limited or its affiliates. All rights reserved.
+ * Copyright 2026 GlobalPlatform, Inc. and contributors
  * SPDX-License-Identifier : Apache-2.0
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -190,7 +191,29 @@ static const test_data check1[] = {
 },
 #endif
 #endif
+#ifdef ARCH_TEST_WPA3_SAE
+{
+  .test_desc        = "Test psa_pake_setup - WPA3-SAE fixed algorithm (Looping)\n",
+  .type             = PSA_KEY_TYPE_PASSWORD,
+  .data             = input_password,
+  .data_length      = INPUT_PASSWORD_LEN,
+  .usage_flag       = PSA_KEY_USAGE_DERIVE,
+  .alg              = PSA_ALG_WPA3_SAE_FIXED(PSA_ALG_SHA_256),
+  .pake_primitive   = PSA_PAKE_PRIMITIVE(PSA_PAKE_PRIMITIVE_TYPE_ECC, PSA_ECC_FAMILY_SECP_R1, 256),
+  .key_confirmation = PSA_PAKE_CONFIRMED_KEY,
+  .expected_status  = PSA_SUCCESS
+},
+{
+  .test_desc        = "Test psa_pake_setup - WPA3-SAE GDH algorithm\n",
+  .type             = PSA_KEY_TYPE_WPA3_SAE_ECC(PSA_ECC_FAMILY_SECP_R1),
+  .data             = wpa3_sae_p256_token,
+  .data_length      = 64,
+  .usage_flag       = PSA_KEY_USAGE_DERIVE,
+  .alg              = PSA_ALG_WPA3_SAE_GDH(PSA_ALG_SHA_256),
+  .pake_primitive   = PSA_PAKE_PRIMITIVE(PSA_PAKE_PRIMITIVE_TYPE_ECC, PSA_ECC_FAMILY_SECP_R1, 256),
+  .key_confirmation = PSA_PAKE_CONFIRMED_KEY,
+  .expected_status  = PSA_SUCCESS
+},
+#endif
 };
 #endif
-
-

@@ -1,5 +1,6 @@
 /** @file
  * Copyright (c) 2020-2026, Arm Limited or its affiliates. All rights reserved.
+ * Copyright 2026 GlobalPlatform, Inc. and contributors
  * SPDX-License-Identifier : Apache-2.0
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -49,6 +50,9 @@
 #define USER_ID_LEN                    4
 #define PEER_ID_LEN                    4
 #define CONTEXT_LEN                    7
+#define USER_MAC_LEN                   6
+#define PEER_MAC_LEN                   6
+#define SSID_LEN                       4
 
 /* min and max finding macro */
 #ifndef MIN
@@ -131,6 +135,8 @@ extern const uint8_t aead_xchacha20_poly1305_nonce[];
 extern const uint8_t aead_add_data[];
 extern const uint8_t aead_chacha20_poly1305_ciphertext[];
 extern const uint8_t aead_xchacha20_poly1305_ciphertext[];
+extern const uint8_t wpa3_sae_p256_token[];
+extern const uint8_t wpa3_sae_p384_token[];
 extern const uint8_t ccm_star_no_tag_iv[];
 extern const uint8_t ccm_star_no_tag_plaintext[];
 extern const uint8_t ccm_star_no_tag_ciphertext[];
@@ -144,9 +150,12 @@ extern const uint8_t input_seed[INPUT_SEED_LEN];
 extern const uint8_t input_label[INPUT_LABEL_LEN];
 extern const uint8_t input_password[INPUT_PASSWORD_LEN];
 extern uint64_t input_rounds;
+extern const uint8_t ssid[SSID_LEN];
 extern const uint8_t userid[USER_ID_LEN];
 extern const uint8_t peerid[PEER_ID_LEN];
 extern const uint8_t context[CONTEXT_LEN];
+extern const uint8_t user_mac[USER_MAC_LEN];
+extern const uint8_t peer_mac[PEER_MAC_LEN];
 extern const uint8_t IKM[];
 extern const uint8_t kdf_salt[];
 extern const uint8_t kdf_info[];
@@ -211,6 +220,8 @@ extern const uint8_t aria_128_cipher_text[];
 extern const uint8_t aead_aria_cipher_test[];
 #endif
 
+extern const uint8_t context_foo[];
+
 #ifdef ARCH_TEST_TWISTED_EDWARDS
 extern const uint8_t eddsa_25519ph_keypair[];
 extern const uint8_t eddsa_25519ph_pubkey[];
@@ -229,8 +240,15 @@ extern const uint8_t eddsa_448_signature[];
 extern const uint8_t eddsa_448ph_keypair[];
 extern const uint8_t eddsa_448ph_pubkey[];
 extern const uint8_t eddsa_448ph_message[];
+extern const uint8_t shake_256_hash_eddsa448[];
+extern const uint8_t shake_256_hash_eddsa448ctx[];
 extern const uint8_t eddsa_448ph_signature[];
 
+extern const uint8_t invalid_context[];
+extern const uint8_t ed25519ctx_key[];
+extern const uint8_t ed25519ctx_message[];
+extern const uint8_t ed25519ctx_signature[];
+extern const uint8_t ed448ctx_signature[];
 #endif
 
 #endif /* _TEST_CRYPTO_COMMON_H_ */

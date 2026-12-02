@@ -1,5 +1,6 @@
 /** @file
  * Copyright (c) 2019-2026, Arm Limited or its affiliates. All rights reserved.
+ * Copyright 2026 GlobalPlatform, Inc. and contributors
  * SPDX-License-Identifier : Apache-2.0
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -39,8 +40,10 @@
 #define ARCH_TEST_RSA_1024
 #define ARCH_TEST_RSA_2048
 #define ARCH_TEST_RSA_3072
+#ifndef OBERON_SUPPORTED
 /* Enable ARCH_TEST_SKIP_RSA_2048_GEN_KEY to skip RSA 2048 public-key data-sets */
-// #define ARCH_TEST_SKIP_RSA_2048_GEN_KEY
+#define ARCH_TEST_SKIP_RSA_2048_GEN_KEY
+#endif
 
 /**
  * \def  ARCH_TEST_ECC
@@ -404,11 +407,61 @@
 #define ARCH_TEST_SPAKE2P_CMAC
 #define ARCH_TEST_SPAKE2P_MATTER
 
+/**
+ * \def ARCH_TEST_WPA3_SAE
+ *
+ * Enable support for balanced PAKE: WPA3-SAE algorithm
+ */
+#define ARCH_TEST_WPA3_SAE
+
+/**
+ * \def ARCH_TEST_ML_KEM
+ *
+ * Enable support for Module-Lattice-based Key-Encapsulation Mechanism
+ */
+#define ARCH_TEST_ML_KEM
+
+#ifndef MBED_TLS_CRYPTO_BUILD
+/**
+ * \def ARCH_TEST_ML_DSA
+ *
+ * Enable support for Module-Lattice-based Digital Signature Algorithm
+ */
+#define ARCH_TEST_ML_DSA
+
+/**
+ * \def ARCH_TEST_SLH_DSA
+ *
+ * Enable support for Stateless Hash-based Digital Signature Algorithm
+ */
+// #define ARCH_TEST_SLH_DSA
+
+/**
+ * \def ARCH_TEST_LMS
+ * \def ARCH_TEST_HSS
+ *
+ * Enable support for Leighton-Micali Signatures and Hierarchical Signature System
+ */
+#define ARCH_TEST_LMS
+#define ARCH_TEST_HSS
+
+/**
+ * \def ARCH_TEST_XMSS
+ * \def ARCH_TEST_XMSS_MT
+ *
+ * Enable support for eXtended Merkle Signature Scheme and its multi-tree variant
+ */
+#define ARCH_TEST_XMSS
+#define ARCH_TEST_XMSS_MT
+
+#endif
+
 #ifdef MBED_TLS_CRYPTO_BUILD
-/* Disable PSA API calls for PAKE and Key-agreement test cases */
+/* Disable PSA API calls for PAKE and Key-agreement related test cases */
 #define DISABLE_CRYPTO_PAKE
 #define DISABLE_CRYPTO_1_1_0
 #define DISABLE_KEY_AGREEMENT
+#define DISABLE_CRYPTO_1_4_1
 #endif
 
 #include "pal_crypto_config_check.h"

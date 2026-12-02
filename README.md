@@ -21,22 +21,21 @@ For the test framework and integration steps, refer to the [Validation Methodolo
 
 ## Current release
 
-The transferred suite is based on REL v1.8 of the former repository.
+The current release is CRYPTO v1.4.1 ACS BETA, tagged `v26.11_CRYPTO_1.4.1`.
 
-This repository starts with the transferred REL v1.8 codebase. Earlier release snapshots were not copied here; they remain available through the release tags in the former [ARM-software/psa-arch-tests repository](https://github.com/ARM-software/psa-arch-tests/tree/main/api-tests/dev_apis). See [Historical release tags](#historical-release-tags) for links to each version. The version-specific test databases included in this repository are part of REL v1.8 and do not represent separate releases of this repository.
+This repository started with the transferred REL v1.8 codebase. CRYPTO v1.4.1 ACS BETA adds PSA Crypto API 1.4.1 and PQC Extension coverage while retaining the existing Storage and Attestation coverage. Earlier release snapshots from before the transfer remain available through the release tags in the former [ARM-software/psa-arch-tests repository](https://github.com/ARM-software/psa-arch-tests/tree/main/api-tests/dev_apis). See [Historical release tags](#historical-release-tags) for links to each version.
 
 It contains the following API tests:
 
 | Test Category            | Specification Version                |
 |--------------------------|--------------------------------------|
-| Crypto                   | [Crypto API 1.2](https://arm-software.github.io/psa-api/crypto/1.2/) |
+| Crypto                   | [Crypto API 1.4.1](https://arm-software.github.io/psa-api/crypto/1.4/) and [PQC Extension](https://arm-software.github.io/psa-api/crypto/1.4/ext-pqc/) |
 | Storage (PS and ITS)     | [Storage API 1.0](https://arm-software.github.io/psa-api/storage/1.0/) |
 | Attestation              | [Attestation API 1.0](https://arm-software.github.io/psa-api/attestation/1.0/)  |
 
 There is currently no compliance test suite for the PSA Firmware Update API.
 
- - PAKE and PBKDF2 Test suites have been validated against [Oberon PSA Crypto 1.3.2](https://www.oberon.ch/products/oberon-psa-crypto/)
- - Crypto v1.1.0 to v1.2.1 compliance suite has been validated with [Oberon PSA Crypto 1.3.4](https://www.oberon.ch/products/oberon-psa-crypto/)
+PSA Crypto API 1.4.1 and PQC Extension test coverage has been validated against [Oberon PSA Crypto 2.1.1](https://www.oberon.ch/products/oberon-psa-crypto/).
 
 
 ## Release tags
@@ -45,6 +44,7 @@ Releases from this repository will be listed below.
 
 | Release version | Release tag  | Crypto API | Storage API | Attestation API |
 |-----------------|---------------|----------------|-----------------|---------------------|
+| CRYPTO v1.4.1 ACS BETA | [v26.11_CRYPTO_1.4.1](https://github.com/GlobalPlatform/psa-api-compliance/tree/v26.11_CRYPTO_1.4.1) | [1.4.1](https://arm-software.github.io/psa-api/crypto/1.4/) and [PQC Extension](https://arm-software.github.io/psa-api/crypto/1.4/ext-pqc/) | 1.0.0 | 1.0.2 |
 
 ## Historical release tags
 
@@ -108,7 +108,7 @@ To build the test suite for your target platform, execute the following commands
 -   -DWATCHDOG_AVAILABLE=<0|1>: Test harness may require to access watchdog timer to recover system hang. 0 means skip watchdog programming in the test suite and 1 means program the watchdog. Default is 1. Note, watchdog must be available for the tests which check the API behaviour on the system reset.
 -   -DSUITE_TEST_RANGE="<test_start_number>;<test_end_number>" is to select range of tests for build. All tests under -DSUITE are considered by default if not specified.
 -   -DTFM_PROFILE=<profile_small/profile_medium> is to work with TFM defined Profile Small/Medium definitions. Supported values are profile_small and profile_medium. Default profile is profile_large.<br />
--   -DSPEC_VERSION=<spec_version> is test suite specification version. Which will build for given specified spec_version. Supported values for CRYPTO test suite are 1.0-BETA1, 1.0-BETA2, 1.0-BETA3 , 1.0.0, 1.0.1, 1.1.0, for INITIAL_ATTESTATION test suite are 1.0-BETA0, 1.0.0, 1.0.1, 1.0.2, for STORAGE, INTERNAL_TRUSTED_STORAGE, PROTECTED_STORAGE test suite are 1.0-BETA2, 1.0 . Default is empty. <br />
+-   -DSPEC_VERSION=<spec_version> is test suite specification version. Which will build for given specified spec_version. Supported values for CRYPTO test suite are 1.0-BETA1, 1.0-BETA2, 1.0-BETA3, 1.0.0, 1.0.1, 1.1.0, 1.4.1, for INITIAL_ATTESTATION test suite are 1.0-BETA0, 1.0.0, 1.0.1, 1.0.2, for STORAGE, INTERNAL_TRUSTED_STORAGE, PROTECTED_STORAGE test suite are 1.0-BETA2, 1.0. Default is empty. <br />
      If -DSPEC_VERSION option is not given it will build for latest version of testsuite.
      For every spec version corresponds test list will be in spec_version_testsuite.db file in test_suite_name/ folder.
 -   -DCOMPILER_NAME=<compiler_name> Name to be used for selecting a compiler. It defaults to gcc. <br />
@@ -172,3 +172,5 @@ The PSA API Compliance tests are distributed under the [Apache License, Version 
 --------------
 
 *Copyright (c) 2018-2026, Arm Limited and Contributors. All rights reserved.*
+
+*Copyright 2026 GlobalPlatform, Inc. and contributors*

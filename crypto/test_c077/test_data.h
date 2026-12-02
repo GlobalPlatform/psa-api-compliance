@@ -1,5 +1,6 @@
 /** @file
  * Copyright (c) 2024, Arm Limited or its affiliates. All rights reserved.
+ * Copyright 2026 GlobalPlatform, Inc. and contributors
  * SPDX-License-Identifier : Apache-2.0
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -23,6 +24,7 @@ typedef struct {
     psa_key_type_t          ctype;
     psa_key_type_t          stype;
     psa_key_type_t          derv_type;
+    size_t                  derv_bits;
     psa_key_usage_t         derv_flag;
     psa_algorithm_t         derv_alg;
     const uint8_t          *data1;
@@ -265,6 +267,133 @@ static const test_data check1[] = {
 },
 #endif
 #endif
+#if defined(ARCH_TEST_WPA3_SAE) && defined(ARCH_TEST_SHA384)
+{
+  .test_desc        = "Test psa_pake_get_shared_key - WPA3-SAE fixed - SHA256\n",
+  .type             = PSA_KEY_TYPE_PASSWORD,
+  .derv_type        = PSA_KEY_TYPE_DERIVE,
+  .derv_bits        = 0,
+  .derv_flag        = PSA_KEY_USAGE_DERIVE,
+  .derv_alg         = PSA_ALG_HKDF(PSA_ALG_SHA_384),
+  .data1            = input_password,
+  .data1_length     = INPUT_PASSWORD_LEN,
+  .usage_flag       = PSA_KEY_USAGE_DERIVE,
+  .alg              = PSA_ALG_WPA3_SAE_FIXED(PSA_ALG_SHA_256),
+  .pake_primitive   = PSA_PAKE_PRIMITIVE(PSA_PAKE_PRIMITIVE_TYPE_ECC, PSA_ECC_FAMILY_SECP_R1, 256),
+  .user_id          = user_mac,
+  .user_id_len      = USER_MAC_LEN,
+  .peer_id          = peer_mac,
+  .peer_id_len      = PEER_MAC_LEN,
+  .user_role        = PSA_PAKE_ROLE_NONE,
+  .peer_role        = PSA_PAKE_ROLE_NONE,
+  .key_confirmation = PSA_PAKE_CONFIRMED_KEY,
+  .expected_status  = {PSA_SUCCESS, PSA_SUCCESS}
+},
+{
+  .test_desc        = "Test psa_pake_get_shared_key - WPA3-SAE GDH - SHA256\n",
+  .type             = PSA_KEY_TYPE_WPA3_SAE_ECC(PSA_ECC_FAMILY_SECP_R1),
+  .derv_type        = PSA_KEY_TYPE_DERIVE,
+  .derv_bits        = 0,
+  .derv_flag        = PSA_KEY_USAGE_DERIVE,
+  .derv_alg         = PSA_ALG_HKDF(PSA_ALG_SHA_384),
+  .data1            = wpa3_sae_p256_token,
+  .data1_length     = 64,
+  .usage_flag       = PSA_KEY_USAGE_DERIVE,
+  .alg              = PSA_ALG_WPA3_SAE_GDH(PSA_ALG_SHA_256),
+  .pake_primitive   = PSA_PAKE_PRIMITIVE(PSA_PAKE_PRIMITIVE_TYPE_ECC, PSA_ECC_FAMILY_SECP_R1, 256),
+  .user_id          = user_mac,
+  .user_id_len      = USER_MAC_LEN,
+  .peer_id          = peer_mac,
+  .peer_id_len      = PEER_MAC_LEN,
+  .user_role        = PSA_PAKE_ROLE_NONE,
+  .peer_role        = PSA_PAKE_ROLE_NONE,
+  .key_confirmation = PSA_PAKE_CONFIRMED_KEY,
+  .expected_status  = {PSA_SUCCESS, PSA_SUCCESS}
+},
+{
+  .test_desc        = "Test psa_pake_get_shared_key - WPA3-SAE fixed - invalid output bits\n",
+  .type             = PSA_KEY_TYPE_PASSWORD,
+  .derv_type        = PSA_KEY_TYPE_DERIVE,
+  .derv_bits        = 256,
+  .derv_flag        = PSA_KEY_USAGE_DERIVE,
+  .derv_alg         = PSA_ALG_HKDF(PSA_ALG_SHA_384),
+  .data1            = input_password,
+  .data1_length     = INPUT_PASSWORD_LEN,
+  .usage_flag       = PSA_KEY_USAGE_DERIVE,
+  .alg              = PSA_ALG_WPA3_SAE_FIXED(PSA_ALG_SHA_256),
+  .pake_primitive   = PSA_PAKE_PRIMITIVE(PSA_PAKE_PRIMITIVE_TYPE_ECC, PSA_ECC_FAMILY_SECP_R1, 256),
+  .user_id          = user_mac,
+  .user_id_len      = USER_MAC_LEN,
+  .peer_id          = peer_mac,
+  .peer_id_len      = PEER_MAC_LEN,
+  .user_role        = PSA_PAKE_ROLE_NONE,
+  .peer_role        = PSA_PAKE_ROLE_NONE,
+  .key_confirmation = PSA_PAKE_CONFIRMED_KEY,
+  .expected_status  = {PSA_ERROR_INVALID_ARGUMENT, PSA_ERROR_NOT_SUPPORTED}
+},
+{
+  .test_desc        = "Test psa_pake_get_shared_key - WPA3-SAE GDH - invalid output bits\n",
+  .type             = PSA_KEY_TYPE_WPA3_SAE_ECC(PSA_ECC_FAMILY_SECP_R1),
+  .derv_type        = PSA_KEY_TYPE_DERIVE,
+  .derv_bits        = 256,
+  .derv_flag        = PSA_KEY_USAGE_DERIVE,
+  .derv_alg         = PSA_ALG_HKDF(PSA_ALG_SHA_384),
+  .data1            = wpa3_sae_p256_token,
+  .data1_length     = 64,
+  .usage_flag       = PSA_KEY_USAGE_DERIVE,
+  .alg              = PSA_ALG_WPA3_SAE_GDH(PSA_ALG_SHA_256),
+  .pake_primitive   = PSA_PAKE_PRIMITIVE(PSA_PAKE_PRIMITIVE_TYPE_ECC, PSA_ECC_FAMILY_SECP_R1, 256),
+  .user_id          = user_mac,
+  .user_id_len      = USER_MAC_LEN,
+  .peer_id          = peer_mac,
+  .peer_id_len      = PEER_MAC_LEN,
+  .user_role        = PSA_PAKE_ROLE_NONE,
+  .peer_role        = PSA_PAKE_ROLE_NONE,
+  .key_confirmation = PSA_PAKE_CONFIRMED_KEY,
+  .expected_status  = {PSA_ERROR_INVALID_ARGUMENT, PSA_ERROR_NOT_SUPPORTED}
+},
+{
+  .test_desc        = "Test psa_pake_get_shared_key - WPA3-SAE - invalid key type\n",
+  .type             = PSA_KEY_TYPE_PASSWORD,
+  .derv_type        = PSA_KEY_TYPE_PASSWORD,
+  .derv_bits        = 0,
+  .derv_flag        = PSA_KEY_USAGE_DERIVE,
+  .derv_alg         = PSA_ALG_HKDF(PSA_ALG_SHA_384),
+  .data1            = input_password,
+  .data1_length     = INPUT_PASSWORD_LEN,
+  .usage_flag       = PSA_KEY_USAGE_DERIVE,
+  .alg              = PSA_ALG_WPA3_SAE_FIXED(PSA_ALG_SHA_256),
+  .pake_primitive   = PSA_PAKE_PRIMITIVE(PSA_PAKE_PRIMITIVE_TYPE_ECC, PSA_ECC_FAMILY_SECP_R1, 256),
+  .user_id          = user_mac,
+  .user_id_len      = USER_MAC_LEN,
+  .peer_id          = peer_mac,
+  .peer_id_len      = PEER_MAC_LEN,
+  .user_role        = PSA_PAKE_ROLE_NONE,
+  .peer_role        = PSA_PAKE_ROLE_NONE,
+  .key_confirmation = PSA_PAKE_CONFIRMED_KEY,
+  .expected_status  = {PSA_ERROR_INVALID_ARGUMENT, PSA_ERROR_NOT_SUPPORTED}
+},
+{
+  .test_desc        = "Test psa_pake_get_shared_key - WPA3-SAE - invalid key policy\n",
+  .type             = PSA_KEY_TYPE_PASSWORD,
+  .derv_type        = PSA_KEY_TYPE_DERIVE,
+  .derv_bits        = 0,
+  .derv_flag        = PSA_KEY_USAGE_DERIVE_PUBLIC,
+  .derv_alg         = PSA_ALG_HKDF(PSA_ALG_SHA_384),
+  .data1            = input_password,
+  .data1_length     = INPUT_PASSWORD_LEN,
+  .usage_flag       = PSA_KEY_USAGE_DERIVE,
+  .alg              = PSA_ALG_WPA3_SAE_FIXED(PSA_ALG_SHA_256),
+  .pake_primitive   = PSA_PAKE_PRIMITIVE(PSA_PAKE_PRIMITIVE_TYPE_ECC, PSA_ECC_FAMILY_SECP_R1, 256),
+  .user_id          = user_mac,
+  .user_id_len      = USER_MAC_LEN,
+  .peer_id          = peer_mac,
+  .peer_id_len      = PEER_MAC_LEN,
+  .user_role        = PSA_PAKE_ROLE_NONE,
+  .peer_role        = PSA_PAKE_ROLE_NONE,
+  .key_confirmation = PSA_PAKE_CONFIRMED_KEY,
+  .expected_status  = {PSA_ERROR_INVALID_ARGUMENT, PSA_ERROR_NOT_SUPPORTED}
+},
+#endif
 };
 #endif
-
