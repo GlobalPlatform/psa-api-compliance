@@ -1,5 +1,6 @@
 /** @file
  * Copyright (c) 2024-2025, Arm Limited or its affiliates. All rights reserved.
+ * Copyright 2026 GlobalPlatform, Inc. and contributors
  * SPDX-License-Identifier : Apache-2.0
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -147,6 +148,24 @@ int32_t spake2p_setup(psa_pake_operation_t *op, const uint8_t *user, const uint8
    return VAL_STATUS_SUCCESS;
 }
 
+int32_t wpa3_sae_setup(psa_pake_operation_t *op, const uint8_t *user, size_t user_len,
+                       const uint8_t *peer, size_t peer_len, psa_key_id_t key,
+                       psa_pake_cipher_suite_t *cipher_suite)
+{
+    psa_status_t status;
+
+    status = val->crypto_function(VAL_CRYPTO_PAKE_SETUP, op, key, cipher_suite);
+    TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(3));
+
+    status = val->crypto_function(VAL_CRYPTO_PAKE_SET_USER, op, user, user_len);
+    TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(4));
+
+    status = val->crypto_function(VAL_CRYPTO_PAKE_SET_PEER, op, peer, peer_len);
+    TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(5));
+
+    return VAL_STATUS_SUCCESS;
+}
+
 int32_t psa_pake_output_test(caller_security_t caller __UNUSED)
 {
     int                     num_checks = sizeof(check1)/sizeof(check1[0]);
@@ -167,11 +186,11 @@ int32_t psa_pake_output_test(caller_security_t caller __UNUSED)
         return RESULT_SKIP(VAL_STATUS_NO_TESTS);
     }
 
-   /* Initialize the PSA crypto library*/
+    /* Initialize the PSA crypto library */
     status = val->crypto_function(VAL_CRYPTO_INIT);
     TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(1));
 
-   for (i = 0; i < num_checks; i++)
+    for (i = 0; i < num_checks; i++)
     {
       val->print(TEST, "Check %d: ", g_test_count++);
       val->print(TEST, check1[i].test_desc, 0);
@@ -188,7 +207,7 @@ int32_t psa_pake_output_test(caller_security_t caller __UNUSED)
       TEST_ASSERT_EQUAL(status, VAL_STATUS_SUCCESS, TEST_CHECKPOINT_NUM(2));
 
       /* Setup the attributes for the key */
-      if (PSA_ALG_IS_JPAKE (check1[i].alg))
+      if (PSA_ALG_IS_JPAKE(check1[i].alg) || PSA_ALG_IS_WPA3_SAE(check1[i].alg))
        {
          val->crypto_function(VAL_CRYPTO_SET_KEY_TYPE,
                               &attributes,
@@ -223,7 +242,7 @@ int32_t psa_pake_output_test(caller_security_t caller __UNUSED)
                            check1[i].key_confirmation);
 
       /* Import the key data into the key slot */
-      if (PSA_ALG_IS_JPAKE (check1[i].alg))
+      if (PSA_ALG_IS_JPAKE(check1[i].alg))
        {
          status = val->crypto_function(VAL_CRYPTO_IMPORT_KEY,
                                       &attributes,
@@ -234,8 +253,25 @@ int32_t psa_pake_output_test(caller_security_t caller __UNUSED)
 
          status = jpake_setup(&user, check1[i].user_id, check1[i].peer_id, pw_key,
                                       check1[i].user_role, &cipher_suite);
+         }
+      else if (PSA_ALG_IS_WPA3_SAE(check1[i].alg))
+        {
+          status = val->crypto_function(VAL_CRYPTO_IMPORT_KEY,
+                                        &attributes,
+                                        check1[i].data1,
+                                        check1[i].data1_length,
+                                        &pw_key);
+          TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(4));
 
-         } else
+          status = wpa3_sae_setup(&client, check1[i].user_id, check1[i].user_id_len,
+                                  check1[i].peer_id, check1[i].peer_id_len, pw_key,
+                                  &cipher_suite);
+
+          status = wpa3_sae_setup(&server, check1[i].peer_id, check1[i].peer_id_len,
+                                  check1[i].user_id, check1[i].user_id_len, pw_key,
+                                  &cipher_suite);
+        }
+       else
           {
             status = val->crypto_function(VAL_CRYPTO_IMPORT_KEY,
                                           &attributes,
@@ -262,26 +298,139 @@ int32_t psa_pake_output_test(caller_security_t caller __UNUSED)
                                    skey, check1[i].peer_role, &cipher_suite);
         }
 
-    for (step = 1; step < 5; step++)
-      {
-         output_size = get_output_buffer_size(step, check1[i].alg,
-                                                    check1[i].pake_primitive);
-        if (PSA_ALG_IS_JPAKE (check1[i].alg))
-         {
-          /* Expect a buffer too smaall error if output buffer size is too small */
-           if (i == 5)
-               {
-                 status = val->crypto_function(VAL_CRYPTO_PAKE_OUTPUT,
-                                                  &user,
-                                                  step,
-                                                  output,
-                                                  output_size - 10,
-                                                  &output_length);
-                  TEST_ASSERT_EQUAL(status, check1[i].expected_status, TEST_CHECKPOINT_NUM(6));
+        if (PSA_ALG_IS_WPA3_SAE(check1[i].alg))
+        {
+          output_size = PSA_PAKE_OUTPUT_SIZE(
+              check1[i].alg, check1[i].pake_primitive, PSA_PAKE_STEP_COMMIT);
 
-                  break;
-                } else
-                {
+          if (check1[i].expected_status == PSA_ERROR_BUFFER_TOO_SMALL)
+          {
+            status = val->crypto_function(VAL_CRYPTO_PAKE_OUTPUT, &client,
+                                          PSA_PAKE_STEP_COMMIT, output,
+                                          output_size - 1, &output_length);
+            TEST_ASSERT_EQUAL(status, check1[i].expected_status,
+                              TEST_CHECKPOINT_NUM(6));
+
+            step = PSA_PAKE_STEP_COMMIT;
+          }
+          else
+          {
+            static const uint8_t confirm_count[2] = {1, 0};
+            /* Rejected WPA3-SAE groups encoded as little-endian group identifiers. */
+            static const uint8_t rejected_groups[4] = {20, 0, 21, 0};
+
+            /* Exchange commit values in both directions. */
+            status = val->crypto_function(VAL_CRYPTO_PAKE_OUTPUT, &client,
+                                          PSA_PAKE_STEP_COMMIT, output,
+                                          sizeof(output), &output_length);
+            TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(6));
+            status = val->crypto_function(VAL_CRYPTO_PAKE_INPUT, &server,
+                                          PSA_PAKE_STEP_COMMIT, output,
+                                          output_length);
+            TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(7));
+
+            status = val->crypto_function(VAL_CRYPTO_PAKE_OUTPUT, &server,
+                                          PSA_PAKE_STEP_COMMIT, output,
+                                          sizeof(output), &output_length);
+            TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(8));
+            status = val->crypto_function(VAL_CRYPTO_PAKE_INPUT, &client,
+                                          PSA_PAKE_STEP_COMMIT, output,
+                                          output_length);
+            TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(9));
+
+            /* Provide the rejected-group list used during key derivation. */
+            status = val->crypto_function(VAL_CRYPTO_PAKE_INPUT, &client,
+                                          PSA_PAKE_STEP_SALT, rejected_groups,
+                                          sizeof(rejected_groups));
+            TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(10));
+            status = val->crypto_function(VAL_CRYPTO_PAKE_INPUT, &server,
+                                          PSA_PAKE_STEP_SALT, rejected_groups,
+                                          sizeof(rejected_groups));
+            TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(11));
+
+            /* Set the send-confirm counter before generating confirmations. */
+            status = val->crypto_function(VAL_CRYPTO_PAKE_INPUT, &client,
+                                          PSA_PAKE_STEP_CONFIRM_COUNT,
+                                          confirm_count, sizeof(confirm_count));
+            TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(12));
+            status = val->crypto_function(VAL_CRYPTO_PAKE_INPUT, &server,
+                                          PSA_PAKE_STEP_CONFIRM_COUNT,
+                                          confirm_count, sizeof(confirm_count));
+            TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(13));
+
+            /* Generate and verify confirmation values in both directions. */
+            status = val->crypto_function(VAL_CRYPTO_PAKE_OUTPUT, &client,
+                                          PSA_PAKE_STEP_CONFIRM, output,
+                                          sizeof(output), &output_length);
+            TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(14));
+            status = val->crypto_function(VAL_CRYPTO_PAKE_INPUT, &server,
+                                          PSA_PAKE_STEP_CONFIRM, output,
+                                          output_length);
+            TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(15));
+
+            status = val->crypto_function(VAL_CRYPTO_PAKE_OUTPUT, &server,
+                                          PSA_PAKE_STEP_CONFIRM, output,
+                                          sizeof(output), &output_length);
+            TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(16));
+            status = val->crypto_function(VAL_CRYPTO_PAKE_INPUT, &client,
+                                          PSA_PAKE_STEP_CONFIRM, output,
+                                          output_length);
+            TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(17));
+
+            /* Retrieve and validate the 16-byte PMKID. */
+            status = val->crypto_function(VAL_CRYPTO_PAKE_OUTPUT, &client,
+                                          PSA_PAKE_STEP_KEY_ID, output,
+                                          sizeof(output), &output_length);
+            TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(18));
+            TEST_ASSERT_EQUAL(output_length, 16, TEST_CHECKPOINT_NUM(19));
+
+            /* SALT and CONFIRM_COUNT are input-only. Use separate operations
+             * because an invalid output call places the affected operation in
+             * an error state. */
+            status = wpa3_sae_setup(&user, check1[i].user_id, check1[i].user_id_len,
+                               check1[i].peer_id, check1[i].peer_id_len, pw_key,
+                               &cipher_suite);
+            status = val->crypto_function(VAL_CRYPTO_PAKE_OUTPUT, &user,
+                                          PSA_PAKE_STEP_SALT, output,
+                                          sizeof(output), &output_length);
+            TEST_ASSERT_DUAL(status, PSA_ERROR_INVALID_ARGUMENT,
+                             PSA_ERROR_NOT_SUPPORTED, TEST_CHECKPOINT_NUM(20));
+            val->crypto_function(VAL_CRYPTO_PAKE_ABORT, &user);
+
+            val->crypto_function(VAL_CRYPTO_PAKE_OPERATION_INIT, &user);
+            status = wpa3_sae_setup(&user, check1[i].user_id, check1[i].user_id_len,
+                               check1[i].peer_id, check1[i].peer_id_len, pw_key,
+                               &cipher_suite);
+            status = val->crypto_function(VAL_CRYPTO_PAKE_OUTPUT, &user,
+                                          PSA_PAKE_STEP_CONFIRM_COUNT, output,
+                                          sizeof(output), &output_length);
+            TEST_ASSERT_DUAL(status, PSA_ERROR_INVALID_ARGUMENT,
+                             PSA_ERROR_NOT_SUPPORTED, TEST_CHECKPOINT_NUM(21));
+            val->crypto_function(VAL_CRYPTO_PAKE_ABORT, &user);
+
+            step = PSA_PAKE_STEP_KEY_ID;
+          }
+        }
+        else
+          for (step = 1; step < 5; step++)
+          {
+            output_size = get_output_buffer_size(step, check1[i].alg,
+                                                 check1[i].pake_primitive);
+            if (PSA_ALG_IS_JPAKE(check1[i].alg))
+            {
+              /* Expect a buffer too small error if output buffer size is too
+               * small */
+              if (check1[i].expected_status == PSA_ERROR_BUFFER_TOO_SMALL) {
+                status = val->crypto_function(VAL_CRYPTO_PAKE_OUTPUT, &user,
+                                              step, output, output_size - 10,
+                                              &output_length);
+                TEST_ASSERT_EQUAL(status, check1[i].expected_status,
+                                  TEST_CHECKPOINT_NUM(6));
+
+                break;
+              }
+              else
+              {
                 /* Get output for particular step of key exchange */
                 status = val->crypto_function(VAL_CRYPTO_PAKE_OUTPUT,
                                               &user,
@@ -291,13 +440,15 @@ int32_t psa_pake_output_test(caller_security_t caller __UNUSED)
                                               &output_length);
 
                 /* Expect a invalid argument error for a step PSA_PAKE_STEP_CONFIRM for JPAKE */
-                 if (step == 4) {
-                       TEST_ASSERT_DUAL(status, PSA_ERROR_INVALID_ARGUMENT,
-                                         PSA_ERROR_NOT_SUPPORTED,  TEST_CHECKPOINT_NUM(7));
-                     }
-                 else{
-                      TEST_ASSERT_EQUAL(status, check1[i].expected_status, TEST_CHECKPOINT_NUM(8));
-                   }
+                 if (step == 4)
+                 {
+                    TEST_ASSERT_DUAL(status, PSA_ERROR_INVALID_ARGUMENT,
+                            PSA_ERROR_NOT_SUPPORTED,  TEST_CHECKPOINT_NUM(7));
+                 }
+                 else
+                 {
+                    TEST_ASSERT_EQUAL(status, check1[i].expected_status, TEST_CHECKPOINT_NUM(8));
+                 }
               }
          }
 
@@ -305,8 +456,8 @@ int32_t psa_pake_output_test(caller_security_t caller __UNUSED)
         {
           if (step == 1)
               {
-                /* Expect a buffer too smaall error if output buffer size is too small */
-                if (i == 4) {
+                /* Expect a buffer too small error if output buffer size is too small */
+	                if (check1[i].expected_status == PSA_ERROR_BUFFER_TOO_SMALL) {
                    status = val->crypto_function(VAL_CRYPTO_PAKE_OUTPUT,
                                                  &client,
                                                  step,
@@ -326,12 +477,12 @@ int32_t psa_pake_output_test(caller_security_t caller __UNUSED)
                                             &output_length);
                 TEST_ASSERT_EQUAL(status, check1[i].expected_status, TEST_CHECKPOINT_NUM(10));
 
-                /* Verifier to provide and validate input of key share ny prover */
+                /* Verifier receives and validates the key share generated by the prover */
                 status = val->crypto_function(VAL_CRYPTO_PAKE_INPUT,
                                             &server,
                                             step,
                                             output,
-                                            output_size);
+                                            output_length);
                 TEST_ASSERT_EQUAL(status, check1[i].expected_status, TEST_CHECKPOINT_NUM(11));
 
                 /* Verifier generates output for PSA_PAKE_KEY_SHARE step */
@@ -376,35 +527,40 @@ int32_t psa_pake_output_test(caller_security_t caller __UNUSED)
                                          PSA_ERROR_NOT_SUPPORTED,  TEST_CHECKPOINT_NUM(15));
 
               }
-
+            }
           }
 
-      }
-
-      if (PSA_ALG_IS_JPAKE(check1[i].alg))
+         if (PSA_ALG_IS_JPAKE(check1[i].alg) || PSA_ALG_IS_WPA3_SAE(check1[i].alg))
          {
-           /* Abort the PAKE operation object */
-         status = val->crypto_function(VAL_CRYPTO_PAKE_ABORT, &user);
-         TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(16));
+            /* Abort the PAKE operation object */
+            status = val->crypto_function(VAL_CRYPTO_PAKE_ABORT,
+                         PSA_ALG_IS_WPA3_SAE(check1[i].alg) ? &client : &user);
+            TEST_ASSERT_EQUAL(status, PSA_SUCCESS,
+                           TEST_CHECKPOINT_NUM(PSA_ALG_IS_WPA3_SAE(check1[i].alg) ? 22 : 16));
 
        /* Expect a bad state when psa_pake_output called on a aborted inactive operation object */
-         status = val->crypto_function(VAL_CRYPTO_PAKE_OUTPUT,
-                                              &user,
+            status = val->crypto_function(VAL_CRYPTO_PAKE_OUTPUT,
+                         PSA_ALG_IS_WPA3_SAE(check1[i].alg) ? &client : &user,
                                               step,
                                               output,
                                               output_size,
                                               &output_length);
-         TEST_ASSERT_EQUAL(status, PSA_ERROR_BAD_STATE, TEST_CHECKPOINT_NUM(17));
+            TEST_ASSERT_EQUAL(status, PSA_ERROR_BAD_STATE,
+                           TEST_CHECKPOINT_NUM(PSA_ALG_IS_WPA3_SAE(check1[i].alg) ? 23 : 17));
 
          /* Destroy the key */
-        status = val->crypto_function(VAL_CRYPTO_DESTROY_KEY, pw_key);
-        TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(18));
+	          if (PSA_ALG_IS_WPA3_SAE(check1[i].alg))
+	          val->crypto_function(VAL_CRYPTO_PAKE_ABORT, &server);
 
-        /* Reset the key attributes */
-        val->crypto_function(VAL_CRYPTO_RESET_KEY_ATTRIBUTES,
+	          status = val->crypto_function(VAL_CRYPTO_DESTROY_KEY, pw_key);
+            TEST_ASSERT_EQUAL(status, PSA_SUCCESS,
+                          TEST_CHECKPOINT_NUM(PSA_ALG_IS_WPA3_SAE(check1[i].alg) ? 24 : 18));
+
+            /* Reset the key attributes */
+            val->crypto_function(VAL_CRYPTO_RESET_KEY_ATTRIBUTES,
                              &attributes);
-
-       } else
+       }
+       else
        {
          /* Abort the PAKE operation object */
          status = val->crypto_function(VAL_CRYPTO_PAKE_ABORT, &client);
@@ -437,4 +593,3 @@ int32_t psa_pake_output_test(caller_security_t caller __UNUSED)
   }
     return VAL_STATUS_SUCCESS;
 }
-

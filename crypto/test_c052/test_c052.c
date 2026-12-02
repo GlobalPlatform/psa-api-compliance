@@ -1,5 +1,6 @@
 /** @file
  * Copyright (c) 2019-2025, Arm Limited or its affiliates. All rights reserved.
+ * Copyright 2026 GlobalPlatform, Inc. and contributors
  * SPDX-License-Identifier : Apache-2.0
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -34,7 +35,8 @@ int32_t psa_sign_message_test(caller_security_t caller __UNUSED)
 {
 #if (defined(ARCH_TEST_RSA_1024) || \
      (defined(ARCH_TEST_SHA256) && (defined(ARCH_TEST_DETERMINISTIC_ECDSA) || \
-     defined(ARCH_TEST_ECC_CURVE_SECP256R1))))
+     defined(ARCH_TEST_ECC_CURVE_SECP256R1))) || defined(ARCH_TEST_ML_DSA) || \
+     defined(ARCH_TEST_SLH_DSA))
     int32_t                 num_checks = sizeof(check1)/sizeof(check1[0]);
     int32_t                 i, status;
     size_t                  get_signature_length;
@@ -61,15 +63,11 @@ int32_t psa_sign_message_test(caller_security_t caller __UNUSED)
         TEST_ASSERT_EQUAL(status, VAL_STATUS_SUCCESS, TEST_CHECKPOINT_NUM(2));
 
         /* Setup the attributes for the key */
-        val->crypto_function(VAL_CRYPTO_SET_KEY_TYPE,
-                             &attributes,
-                             check1[i].type);
-        val->crypto_function(VAL_CRYPTO_SET_KEY_ALGORITHM,
-                             &attributes,
-                             check1[i].alg);
-        val->crypto_function(VAL_CRYPTO_SET_KEY_USAGE_FLAGS,
-                             &attributes,
-                             check1[i].usage_flags);
+        val->crypto_function(VAL_CRYPTO_SET_KEY_TYPE, &attributes, check1[i].type);
+        if (check1[i].bits != 0)
+            val->crypto_function(VAL_CRYPTO_SET_KEY_BITS, &attributes, check1[i].bits);
+        val->crypto_function(VAL_CRYPTO_SET_KEY_ALGORITHM, &attributes, check1[i].alg);
+        val->crypto_function(VAL_CRYPTO_SET_KEY_USAGE_FLAGS, &attributes, check1[i].usage_flags);
 
         /* Import the key data into the key slot */
         status = val->crypto_function(VAL_CRYPTO_IMPORT_KEY,
@@ -93,8 +91,7 @@ int32_t psa_sign_message_test(caller_security_t caller __UNUSED)
         if (check1[i].expected_status != PSA_SUCCESS)
         {
             /* Destroy the key */
-            status = val->crypto_function(VAL_CRYPTO_DESTROY_KEY,
-                                          key);
+            status = val->crypto_function(VAL_CRYPTO_DESTROY_KEY, key);
             TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(5));
 
             continue;
@@ -104,9 +101,20 @@ int32_t psa_sign_message_test(caller_security_t caller __UNUSED)
         TEST_ASSERT_EQUAL(get_signature_length, check1[i].expected_signature_length,
                           TEST_CHECKPOINT_NUM(6));
 
-        /* Check if the output matches with the expected data */
-        TEST_ASSERT_MEMCMP(check1[i].signature, check1[i].expected_signature, get_signature_length,
-                           TEST_CHECKPOINT_NUM(7));
+        if (check1[i].expected_signature == NULL)
+        {
+            /* Verify signatures produced by randomized algorithms */
+            status = val->crypto_function(
+                VAL_CRYPTO_VERIFY_MESSAGE, key, check1[i].sign_alg, check1[i].input,
+                check1[i].input_length, check1[i].signature, get_signature_length);
+            TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(7));
+        }
+        else
+        {
+            /* Check if the output matches with the expected data */
+            TEST_ASSERT_MEMCMP(check1[i].signature, check1[i].expected_signature,
+                               get_signature_length, TEST_CHECKPOINT_NUM(7));
+        }
 
         /* Destroy the key */
         status = val->crypto_function(VAL_CRYPTO_DESTROY_KEY,
@@ -128,7 +136,8 @@ int32_t psa_sign_message_negative_test(caller_security_t caller __UNUSED)
 {
 #if (defined(ARCH_TEST_RSA_1024) || \
     (defined(ARCH_TEST_SHA256) && (defined(ARCH_TEST_DETERMINISTIC_ECDSA) || \
-     defined(ARCH_TEST_ECC_CURVE_SECP256R1))))
+     defined(ARCH_TEST_ECC_CURVE_SECP256R1))) || defined(ARCH_TEST_ML_DSA) || \
+     defined(ARCH_TEST_SLH_DSA))
     int32_t                 status;
     size_t                  get_signature_length;
     psa_key_id_t            key = 10;

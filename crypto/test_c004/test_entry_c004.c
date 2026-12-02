@@ -1,5 +1,6 @@
 /** @file
  * Copyright (c) 2018-2026, Arm Limited or its affiliates. All rights reserved.
+ * Copyright 2026 GlobalPlatform, Inc. and contributors
  * SPDX-License-Identifier : Apache-2.0
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -19,7 +20,7 @@
 #include "test_c004.h"
 
 #define TEST_NUM  VAL_CREATE_TEST_ID(VAL_CRYPTO_BASE, 4)
-#define TEST_DESC "psa_export_public_key : Desc=Key Mannagement APIs : "
+#define TEST_DESC "psa_export_public_key : Desc=Key Management APIs : "
 
 TEST_PUBLISH(TEST_NUM, test_entry);
 val_api_t *val = NULL;

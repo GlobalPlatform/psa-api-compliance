@@ -1,5 +1,6 @@
 /** @file
  * Copyright (c) 2018-2025, Arm Limited or its affiliates. All rights reserved.
+ * Copyright 2026 GlobalPlatform, Inc. and contributors
  * SPDX-License-Identifier : Apache-2.0
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -125,7 +126,7 @@ int32_t psa_hash_update_with_completed_handle(caller_security_t caller __UNUSED)
     TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(1));
 
     val->print(TEST, "Check %d: ", g_test_count++);
-    val->print(TEST, "Test psa_hash_update with completed opertaion handle \n", 0);
+    val->print(TEST, "Test psa_hash_update with completed operation handle \n", 0);
 
     /* Setting up the watchdog timer for each check */
     status = val->wd_reprogram_timer(WD_CRYPTO_TIMEOUT);

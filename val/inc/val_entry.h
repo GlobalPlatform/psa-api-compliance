@@ -1,5 +1,6 @@
 /** @file
  * Copyright (c) 2018-2025, Arm Limited or its affiliates. All rights reserved.
+ * Copyright 2026 GlobalPlatform, Inc. and contributors
  * SPDX-License-Identifier : Apache-2.0
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -20,8 +21,7 @@
 
 #include "val_framework.h"
 
-#define PSA_ACS_MAJOR_VER    1
-#define PSA_ACS_MINOR_VER    8
+#define PSA_ACS_RELEASE    "CRYPTO v1.4.1 ACS BETA"
 
 /**
     @brief    - PSA Test Suite C main function, does VAL init and calls test dispatcher

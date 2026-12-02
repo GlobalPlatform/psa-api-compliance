@@ -1,5 +1,6 @@
 /** @file
  * Copyright (c) 2024, Arm Limited or its affiliates. All rights reserved.
+ * Copyright 2026 GlobalPlatform, Inc. and contributors
  * SPDX-License-Identifier : Apache-2.0
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -180,6 +181,53 @@ static const test_data check1[] = {
   .user_role        = PSA_PAKE_ROLE_NONE,
   .peer_role        = PSA_PAKE_ROLE_NONE,
   .key_confirmation = 1,
+  .expected_status  = {PSA_SUCCESS, PSA_ERROR_INVALID_SIGNATURE}
+},
+#endif
+#ifdef ARCH_TEST_WPA3_SAE
+{
+  .test_desc        = "Test psa_pake_input - WPA3-SAE fixed - SHA256\n",
+  .type             = PSA_KEY_TYPE_PASSWORD,
+  .data1            = input_password,
+  .data1_length     = INPUT_PASSWORD_LEN,
+  .usage_flag       = PSA_KEY_USAGE_DERIVE,
+  .alg              = PSA_ALG_WPA3_SAE_FIXED(PSA_ALG_SHA_256),
+  .pake_primitive   = PSA_PAKE_PRIMITIVE(PSA_PAKE_PRIMITIVE_TYPE_ECC, PSA_ECC_FAMILY_SECP_R1, 256),
+  .user_id          = user_mac,
+  .user_id_len      = USER_MAC_LEN,
+  .peer_id          = peer_mac,
+  .peer_id_len      = PEER_MAC_LEN,
+  .key_confirmation = PSA_PAKE_CONFIRMED_KEY,
+  .expected_status  = {PSA_SUCCESS, PSA_SUCCESS}
+},
+{
+  .test_desc        = "Test psa_pake_input - WPA3-SAE GDH - SHA256\n",
+  .type             = PSA_KEY_TYPE_WPA3_SAE_ECC(PSA_ECC_FAMILY_SECP_R1),
+  .data1            = wpa3_sae_p256_token,
+  .data1_length     = 64,
+  .usage_flag       = PSA_KEY_USAGE_DERIVE,
+  .alg              = PSA_ALG_WPA3_SAE_GDH(PSA_ALG_SHA_256),
+  .pake_primitive   = PSA_PAKE_PRIMITIVE(PSA_PAKE_PRIMITIVE_TYPE_ECC, PSA_ECC_FAMILY_SECP_R1, 256),
+  .user_id          = user_mac,
+  .user_id_len      = USER_MAC_LEN,
+  .peer_id          = peer_mac,
+  .peer_id_len      = PEER_MAC_LEN,
+  .key_confirmation = PSA_PAKE_CONFIRMED_KEY,
+  .expected_status  = {PSA_SUCCESS, PSA_SUCCESS}
+},
+{
+  .test_desc        = "Test psa_pake_input - WPA3-SAE - invalid signature\n",
+  .type             = PSA_KEY_TYPE_PASSWORD,
+  .data1            = input_password,
+  .data1_length     = INPUT_PASSWORD_LEN,
+  .usage_flag       = PSA_KEY_USAGE_DERIVE,
+  .alg              = PSA_ALG_WPA3_SAE_FIXED(PSA_ALG_SHA_256),
+  .pake_primitive   = PSA_PAKE_PRIMITIVE(PSA_PAKE_PRIMITIVE_TYPE_ECC, PSA_ECC_FAMILY_SECP_R1, 256),
+  .user_id          = user_mac,
+  .user_id_len      = USER_MAC_LEN,
+  .peer_id          = peer_mac,
+  .peer_id_len      = PEER_MAC_LEN,
+  .key_confirmation = PSA_PAKE_CONFIRMED_KEY,
   .expected_status  = {PSA_SUCCESS, PSA_ERROR_INVALID_SIGNATURE}
 }
 #endif

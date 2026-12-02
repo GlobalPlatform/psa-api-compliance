@@ -215,7 +215,7 @@ TEST: 212 | DESCRIPTION: Testing crypto hash functions APIs
 [Check 8] Test psa_hash_update with SHA384 algorithm
 [Check 9] Test psa_hash_update with SHA512 algorithm
 [Check 10] Test psa_hash_update without hash setup
-[Check 11] Test psa_hash_update with completed opertaion handle
+[Check 11] Test psa_hash_update with completed operation handle
 TEST RESULT: PASSED
 
 ******************************************

@@ -1,5 +1,6 @@
 /** @file
  * Copyright (c) 2019-2026, Arm Limited or its affiliates. All rights reserved.
+ * Copyright 2026 GlobalPlatform, Inc. and contributors
  * SPDX-License-Identifier : Apache-2.0
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -92,6 +93,11 @@ int32_t pal_crypto_function(int type, va_list valist)
 /* Defining the below macro disables key agreement support */
 #ifndef DISABLE_KEY_AGREEMENT
     psa_key_id_t                             *derv_key;
+#endif
+/* Defining the below macro disables selected PSA Crypto API 1.4.1 functions */
+#ifndef DISABLE_CRYPTO_1_4_1
+	const psa_custom_key_parameters_t        *custom_parameters;
+	psa_xof_operation_t                      *xof_operation;
 #endif
 
     switch (type)
@@ -1034,6 +1040,183 @@ int32_t pal_crypto_function(int type, va_list valist)
                         return psa_pake_get_shared_key( pake_operation, pake_key_attr,
                                                         pw_key);
                         break;
+#endif
+/* Defining the below macro disables selected PSA Crypto API 1.4.1 functions */
+#ifndef DISABLE_CRYPTO_1_4_1
+		case PAL_CRYPTO_GENERATE_KEY_CUSTOM:
+			c_attributes             = va_arg(valist, const psa_key_attributes_t *);
+			custom_parameters        = va_arg(valist, const psa_custom_key_parameters_t *);
+			input                    = va_arg(valist, const uint8_t *);
+			input_length             = va_arg(valist, size_t);
+			target_key               = va_arg(valist, psa_key_id_t *);
+			status = psa_generate_key_custom(c_attributes, custom_parameters, input, input_length,
+											target_key);
+			if (status == PSA_SUCCESS) {
+				g_global_key_array[g_key_count++] = *target_key;
+			}
+			return status;
+			break;
+		case PAL_CRYPTO_KEY_DERIVATION_OUTPUT_KEY_CUSTOM:
+			c_attributes             = va_arg(valist, const psa_key_attributes_t *);
+			derivation_operation     = va_arg(valist, psa_key_derivation_operation_t *);
+			custom_parameters        = va_arg(valist, const psa_custom_key_parameters_t *);
+			input                    = va_arg(valist, const uint8_t *);
+			input_length             = va_arg(valist, size_t);
+			target_key               = va_arg(valist, psa_key_id_t *);
+			status = psa_key_derivation_output_key_custom(c_attributes, derivation_operation,
+													  custom_parameters, input, input_length,
+													  target_key);
+			if (status == PSA_SUCCESS) {
+				g_global_key_array[g_key_count++] = *target_key;
+			}
+			return status;
+			break;
+		case PAL_CRYPTO_ATTACH_KEY:
+			c_attributes             = va_arg(valist, const psa_key_attributes_t *);
+			input                    = va_arg(valist, const uint8_t *);
+			input_length             = va_arg(valist, size_t);
+			target_key               = va_arg(valist, psa_key_id_t *);
+			status = psa_attach_key(c_attributes, input, input_length, target_key);
+			if (status == PSA_SUCCESS) {
+				g_global_key_array[g_key_count++] = *target_key;
+			}
+			return status;
+			break;
+		case PAL_CRYPTO_CHECK_KEY_USAGE:
+			key                      = va_arg(valist, psa_key_id_t);
+			alg                      = va_arg(valist, psa_algorithm_t);
+			usage_flags              = va_arg(valist, psa_key_usage_t);
+			return psa_check_key_usage(key, alg, usage_flags);
+			break;
+		case PAL_CRYPTO_WRAP_KEY:
+			key                      = va_arg(valist, psa_key_id_t);
+			alg                      = va_arg(valist, psa_algorithm_t);
+			id                       = va_arg(valist, psa_key_id_t);
+			output                   = va_arg(valist, uint8_t *);
+			output_size              = va_arg(valist, size_t);
+			p_output_length          = va_arg(valist, size_t *);
+			return psa_wrap_key(key, alg, id, output, output_size, p_output_length);
+			break;
+		case PAL_CRYPTO_UNWRAP_KEY:
+			c_attributes             = va_arg(valist, const psa_key_attributes_t *);
+			key                      = va_arg(valist, psa_key_id_t);
+			alg                      = va_arg(valist, psa_algorithm_t);
+			input                    = va_arg(valist, const uint8_t *);
+			input_length             = va_arg(valist, size_t);
+			target_key               = va_arg(valist, psa_key_id_t *);
+			status = psa_unwrap_key(c_attributes, key, alg, input, input_length, target_key);
+			if (status == PSA_SUCCESS) {
+				g_global_key_array[g_key_count++] = *target_key;
+			}
+			return status;
+			break;
+		case PAL_CRYPTO_XOF_SETUP:
+			xof_operation            = va_arg(valist, psa_xof_operation_t *);
+			alg                      = va_arg(valist, psa_algorithm_t);
+			return psa_xof_setup(xof_operation, alg);
+			break;
+		case PAL_CRYPTO_XOF_SET_CONTEXT:
+			xof_operation            = va_arg(valist, psa_xof_operation_t *);
+			input                    = va_arg(valist, const uint8_t *);
+			input_length             = va_arg(valist, size_t);
+			return psa_xof_set_context(xof_operation, input, input_length);
+			break;
+		case PAL_CRYPTO_XOF_UPDATE:
+			xof_operation            = va_arg(valist, psa_xof_operation_t *);
+			input                    = va_arg(valist, const uint8_t *);
+			input_length             = va_arg(valist, size_t);
+			return psa_xof_update(xof_operation, input, input_length);
+			break;
+		case PAL_CRYPTO_XOF_OUTPUT:
+			xof_operation            = va_arg(valist, psa_xof_operation_t *);
+			output                   = va_arg(valist, uint8_t *);
+			output_size              = va_arg(valist, size_t);
+			return psa_xof_output(xof_operation, output, output_size);
+			break;
+		case PAL_CRYPTO_XOF_ABORT:
+			xof_operation            = va_arg(valist, psa_xof_operation_t *);
+			return psa_xof_abort(xof_operation);
+			break;
+		case PAL_CRYPTO_SIGN_MESSAGE_WITH_CONTEXT:
+			key                      = va_arg(valist, psa_key_id_t);
+			alg                      = va_arg(valist, psa_algorithm_t);
+			input                    = va_arg(valist, const uint8_t *);
+			input_length             = va_arg(valist, size_t);
+			input1                   = va_arg(valist, const uint8_t *);
+			input_length1            = va_arg(valist, size_t);
+			output                   = va_arg(valist, uint8_t *);
+			output_size              = va_arg(valist, size_t);
+			p_output_length          = va_arg(valist, size_t *);
+			return psa_sign_message_with_context(key, alg, input, input_length, input1,
+											 input_length1, output, output_size, p_output_length);
+			break;
+		case PAL_CRYPTO_VERIFY_MESSAGE_WITH_CONTEXT:
+			key                      = va_arg(valist, psa_key_id_t);
+			alg                      = va_arg(valist, psa_algorithm_t);
+			input                    = va_arg(valist, const uint8_t *);
+			input_length             = va_arg(valist, size_t);
+			input1                   = va_arg(valist, const uint8_t *);
+			input_length1            = va_arg(valist, size_t);
+			additional_data          = va_arg(valist, const uint8_t *);
+			additional_data_length   = va_arg(valist, size_t);
+			return psa_verify_message_with_context(key, alg, input, input_length, input1, input_length1,
+											   additional_data, additional_data_length);
+			break;
+		case PAL_CRYPTO_SIGN_HASH_WITH_CONTEXT:
+			key                      = va_arg(valist, psa_key_id_t);
+			alg                      = va_arg(valist, psa_algorithm_t);
+			input                    = va_arg(valist, const uint8_t *);
+			input_length             = va_arg(valist, size_t);
+			input1                   = va_arg(valist, const uint8_t *);
+			input_length1            = va_arg(valist, size_t);
+			output                   = va_arg(valist, uint8_t *);
+			output_size              = va_arg(valist, size_t);
+			p_output_length          = va_arg(valist, size_t *);
+			return psa_sign_hash_with_context(key, alg, input, input_length, input1,
+										  input_length1, output, output_size, p_output_length);
+			break;
+		case PAL_CRYPTO_VERIFY_HASH_WITH_CONTEXT:
+			key                      = va_arg(valist, psa_key_id_t);
+			alg                      = va_arg(valist, psa_algorithm_t);
+			input                    = va_arg(valist, const uint8_t *);
+			input_length             = va_arg(valist, size_t);
+			input1                   = va_arg(valist, const uint8_t *);
+			input_length1            = va_arg(valist, size_t);
+			additional_data          = va_arg(valist, const uint8_t *);
+			additional_data_length   = va_arg(valist, size_t);
+			return psa_verify_hash_with_context(key, alg, input, input_length, input1,
+										input_length1, additional_data, additional_data_length);
+			break;
+#ifdef ARCH_TEST_ML_KEM
+		case PAL_CRYPTO_ENCAPSULATE:
+			key                      = va_arg(valist, psa_key_id_t);
+			alg                      = va_arg(valist, psa_algorithm_t);
+			c_attributes             = va_arg(valist, const psa_key_attributes_t *);
+			target_key               = va_arg(valist, psa_key_id_t *);
+			output                   = va_arg(valist, uint8_t *);
+			output_size              = va_arg(valist, size_t);
+			p_output_length          = va_arg(valist, size_t *);
+			status = psa_encapsulate(key, alg, c_attributes, target_key, output,
+							 output_size, p_output_length);
+			if (status == PSA_SUCCESS) {
+				g_global_key_array[g_key_count++] = *target_key;
+			}
+			return status;
+			break;
+		case PAL_CRYPTO_DECAPSULATE:
+			key                      = va_arg(valist, psa_key_id_t);
+			alg                      = va_arg(valist, psa_algorithm_t);
+			input                    = va_arg(valist, const uint8_t *);
+			input_length             = va_arg(valist, size_t);
+			c_attributes             = va_arg(valist, const psa_key_attributes_t *);
+			target_key               = va_arg(valist, psa_key_id_t *);
+			status = psa_decapsulate(key, alg, input, input_length, c_attributes, target_key);
+			if (status == PSA_SUCCESS) {
+				g_global_key_array[g_key_count++] = *target_key;
+			}
+			return status;
+			break;
+#endif
 #endif
 		case PAL_CRYPTO_RESET:
 			return pal_system_reset();

@@ -1,5 +1,6 @@
 #/** @file
 # * Copyright (c) 2019-2026, Arm Limited or its affiliates. All rights reserved.
+# * Copyright 2026 GlobalPlatform, Inc. and contributors
 # * SPDX-License-Identifier : Apache-2.0
 # *
 # * Copyright (c) 2023, NXP
@@ -144,6 +145,7 @@ list(APPEND PSA_SPEC_VERSION
 		1.0.0
 		1.0.1
 		1.1.0
+		1.4.1
 )
 elseif("${SUITE}" STREQUAL "INITIAL_ATTESTATION")
 list(APPEND PSA_SPEC_VERSION
@@ -271,6 +273,9 @@ else()
                 endif()
 				if(${SPEC_VERSION} STREQUAL "1.1.0")
                         set(TESTSUITE_DB                        ${PSA_SUITE_DIR}/1.1.0_testsuite.db)
+                endif()
+				if(${SPEC_VERSION} STREQUAL "1.4.1")
+                        set(TESTSUITE_DB                        ${PSA_SUITE_DIR}/1.4.1_testsuite.db)
                 endif()
         elseif(${SUITE} STREQUAL "INITIAL_ATTESTATION")
                 if(${SPEC_VERSION} STREQUAL "1.0-BETA0")

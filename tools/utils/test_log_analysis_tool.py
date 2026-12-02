@@ -1,5 +1,6 @@
 #/** @file
 # * Copyright (c) 2026, Arm Limited or its affiliates. All rights reserved.
+# * Copyright 2026 GlobalPlatform, Inc. and contributors
 # * SPDX-License-Identifier : Apache-2.0
 # *
 # * Licensed under the Apache License, Version 2.0 (the "License");
@@ -31,10 +32,11 @@ class LogBannerTests(unittest.TestCase):
 
     def test_supported_banners(self):
         """Accept the current banner and historical suite banners."""
-        for suite_name, version in (
-            ("PSA API Compliance tests", "1.8"),
-            ("PSA Architecture Test Suite", "0.8"),
-            ("PSA Architecture Test Suite", "0.9"),
+        for suite_name, version, version_prefix in (
+            ("PSA API Compliance tests", "CRYPTO v1.4.1 ACS BETA", ""),
+            ("PSA API Compliance tests", "1.8", "Version "),
+            ("PSA Architecture Test Suite", "0.8", "Version "),
+            ("PSA Architecture Test Suite", "0.9", "Version "),
         ):
             with self.subTest(suite_name=suite_name, version=version):
                 view = SimpleNamespace(
@@ -43,7 +45,7 @@ class LogBannerTests(unittest.TestCase):
                 with TemporaryDirectory() as directory:
                     log = Path(directory) / "crypto.txt"
                     log.write_text(
-                        f"***** {suite_name} - Version {version} *****\n"
+                        f"***** {suite_name} - {version_prefix}{version} *****\n"
                         "Running.. Crypto Suite\n"
                     )
                     with log.open("r+") as stream:

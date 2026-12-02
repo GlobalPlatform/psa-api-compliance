@@ -1,5 +1,6 @@
 /** @file
  * Copyright (c) 2018-2024, Arm Limited or its affiliates. All rights reserved.
+ * Copyright 2026 GlobalPlatform, Inc. and contributors
  * SPDX-License-Identifier : Apache-2.0
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -29,6 +30,14 @@ typedef struct {
     size_t                  expected_data_length;
     psa_status_t            expected_status;
 } test_data;
+
+#ifdef PSA_EXPORT_ASYMMETRIC_KEY_MAX_SIZE
+#define ASYMMETRIC_BUFFER_SIZE PSA_EXPORT_ASYMMETRIC_KEY_MAX_SIZE
+#else
+#define ASYMMETRIC_BUFFER_SIZE BUFFER_SIZE
+#endif
+
+static uint8_t asymmetric_data[ASYMMETRIC_BUFFER_SIZE];
 
 static const test_data check1[] = {
 #if defined(ARCH_TEST_CIPHER_MODE_CTR) || defined(ARCH_TEST_CIPHER_MODE_CBC)
@@ -87,8 +96,8 @@ static const test_data check1[] = {
     .data_length          = 270,
     .bits                 = BYTES_TO_BITS(256),
     .usage_flags          = PSA_KEY_USAGE_EXPORT,
-    .expected_data        = expected_output,
-    .data_size            = BUFFER_SIZE,
+    .expected_data        = asymmetric_data,
+    .data_size            = ASYMMETRIC_BUFFER_SIZE,
     .expected_data_length = 270,
     .expected_status      = PSA_SUCCESS
 },

@@ -1,5 +1,6 @@
 /** @file
  * Copyright (c) 2019-2024, Arm Limited or its affiliates. All rights reserved.
+ * Copyright 2026 GlobalPlatform, Inc. and contributors
  * SPDX-License-Identifier : Apache-2.0
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -432,7 +433,7 @@ static const test_data check1[] = {
 },
 
 {
-    .test_desc                  = "Test psa_aead_decrypt - Invalid cihpertext\n",
+    .test_desc                  = "Test psa_aead_decrypt - Invalid ciphertext\n",
     .type                       = PSA_KEY_TYPE_AES,
     .data                       = key_data,
     .data_length                = AES_16B_KEY_SIZE,
@@ -453,7 +454,7 @@ static const test_data check1[] = {
 },
 
 {
-    .test_desc                  = "Test psa_aead_decrypt - Invalid cihpertext_size\n",
+    .test_desc                  = "Test psa_aead_decrypt - Invalid ciphertext_size\n",
     .type                       = PSA_KEY_TYPE_AES,
     .data                       = key_data,
     .data_length                = AES_16B_KEY_SIZE,

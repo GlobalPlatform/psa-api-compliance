@@ -1,5 +1,6 @@
 #/** @file
 # * Copyright (c) 2019-2026, Arm Limited or its affiliates. All rights reserved.
+# * Copyright 2026 GlobalPlatform, Inc. and contributors
 # * SPDX-License-Identifier : Apache-2.0
 # *
 # * Licensed under the Apache License, Version 2.0 (the "License");
@@ -34,8 +35,13 @@ endforeach()
 add_definitions(${CC_OPTIONS})
 add_definitions(${AS_OPTIONS})
 
-# append common crypto file to list of source collected
-list(APPEND SUITE_CC_SOURCE ${PSA_SUITE_DIR}/common/test_crypto_common.c)
+# append common crypto files to list of sources collected
+list(REMOVE_DUPLICATES PQC_VECTOR_CC_SOURCE)
+list(APPEND SUITE_CC_SOURCE
+	${PSA_SUITE_DIR}/common/test_crypto_common.c
+	${PQC_VECTOR_CC_SOURCE}
+)
+
 add_library(${PSA_TARGET_TEST_COMBINE_LIB} STATIC ${SUITE_CC_SOURCE} ${SUITE_AS_SOURCE})
 
 # Test related Include directories

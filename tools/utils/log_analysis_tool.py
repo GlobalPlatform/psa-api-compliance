@@ -1,6 +1,7 @@
 #! /usr/bin/env python
 #/** @file
 # * Copyright (c) 2021, 2026, Arm Limited or its affiliates. All rights reserved.
+# * Copyright 2026 GlobalPlatform, Inc. and contributors
 # * SPDX-License-Identifier : Apache-2.0
 # *
 # * Licensed under the Apache License, Version 2.0 (the "License");
@@ -125,7 +126,7 @@ def findTestSuite(filename):
         for line in f:
             version_match = re.search(
                 r'PSA\s(?:API\sCompliance\stests|Architecture\sTest\sSuite)'
-                r'\s-\sVersion\s(.*?)\s', line
+                r'\s-\s(?:Version\s)?(.*?)\s\*', line
             )
             if version_match:
                 testsuite_version = version_match.group(1)
