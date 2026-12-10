@@ -1,5 +1,6 @@
 /** @file
  * Copyright (c) 2019-2024, 2026, Arm Limited or its affiliates. All rights reserved.
+ * Copyright 2026 GlobalPlatform, Inc. and contributors
  * SPDX-License-Identifier : Apache-2.0
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -427,10 +428,11 @@
 */
 //#define ARCH_TEST_HASH_CLONE_UNSUPPORTED
 
-/* Disable PSA API calls for PAKE and Key-agreement test cases */
+/* Disable PSA API calls for PAKE and Key-agreement related test cases */
 #define DISABLE_CRYPTO_PAKE
 #define DISABLE_CRYPTO_1_1_0
 #define DISABLE_KEY_AGREEMENT
+#define DISABLE_CRYPTO_1_4_1
 
 #include "pal_crypto_config_check.h"
 

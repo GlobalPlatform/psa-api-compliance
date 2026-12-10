@@ -1,5 +1,6 @@
 #/** @file
 # * Copyright (c) 2019, Arm Limited or its affiliates. All rights reserved.
+# * Copyright 2026 GlobalPlatform, Inc. and contributors
 # * SPDX-License-Identifier : Apache-2.0
 # *
 # * Licensed under the Apache License, Version 2.0 (the "License");
@@ -22,3 +23,8 @@ list(APPEND CC_SOURCE
 list(APPEND CC_OPTIONS )
 list(APPEND AS_SOURCE  )
 list(APPEND AS_OPTIONS )
+
+list(APPEND PQC_VECTOR_CC_SOURCE
+	${PSA_SUITE_DIR}/common/pqc_vectors/ml_dsa/ml_dsa_vectors.c
+	${PSA_SUITE_DIR}/common/pqc_vectors/slh_dsa/slh_dsa_vectors.c
+)

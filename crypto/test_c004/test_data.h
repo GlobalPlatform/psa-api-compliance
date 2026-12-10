@@ -1,5 +1,6 @@
 /** @file
  * Copyright (c) 2018-2024, Arm Limited or its affiliates. All rights reserved.
+ * Copyright 2026 GlobalPlatform, Inc. and contributors
  * SPDX-License-Identifier : Apache-2.0
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -61,6 +62,14 @@ static const uint8_t expected_ec_pubprv[] = {
 0xb1, 0x3c, 0x1a, 0x24, 0xce, 0x44, 0x91, 0x45, 0x71, 0xa9, 0x54, 0x40, 0xae,
 0x01, 0x4a, 0x00, 0xcb, 0xf7};
 
+#ifdef PSA_EXPORT_ASYMMETRIC_KEY_MAX_SIZE
+#define ASYMMETRIC_BUFFER_SIZE PSA_EXPORT_ASYMMETRIC_KEY_MAX_SIZE
+#else
+#define ASYMMETRIC_BUFFER_SIZE BUFFER_SIZE
+#endif
+
+static uint8_t asymmetric_data[ASYMMETRIC_BUFFER_SIZE];
+
 static const test_data check1[] = {
 
 #if defined(ARCH_TEST_CIPHER_MODE_CTR) || defined(ARCH_TEST_CIPHER_MODE_CBC)
@@ -119,8 +128,8 @@ static const test_data check1[] = {
     .data_length          = 270,
     .bits                 = BYTES_TO_BITS(256),
     .usage_flags          = PSA_KEY_USAGE_EXPORT,
-    .expected_data        = expected_output,
-    .data_size            = BUFFER_SIZE,
+    .expected_data        = asymmetric_data,
+    .data_size            = ASYMMETRIC_BUFFER_SIZE,
     .expected_data_length = 270,
     .expected_status      = PSA_SUCCESS
 },

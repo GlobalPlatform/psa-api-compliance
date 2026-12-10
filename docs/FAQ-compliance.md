@@ -103,6 +103,8 @@ Functions associated with each functional domain are listed below. The `psa_` pr
 
 This list is probably not exhaustive and offers flexibility. Crypto vendors are expected to use common sense to determine which functions of a given subset are interesting for their own users. For example, it is not necessary to implement all hash-related functions to be in a position to claim a `crypto_hash` badge. Asymmetric crypto signature could support signing hashes only and not entire messages, and still claim a `crypto_asym_sign` badge. Those badges are not strict grades, they are a way for vendors to summarize to their customers what their products support, inviting them to review specific data sheets for more detailed information.
 
+CRYPTO v1.4.1 ACS BETA extends the available test coverage to Crypto API 1.4.1 and the PQC Extension. This includes extendable-output functions, contextual message and hash signatures, custom key production, key wrapping, key capability queries, key encapsulation and decapsulation, WPA3-SAE, and the ML-KEM, ML-DSA, SLH-DSA, LMS, HSS, XMSS, and XMSSMT algorithm families. The target configuration selects the capabilities that apply to an implementation.
+
 ## What about crypto primitives like AES, RSA, SHA?
 
 The API compliance badge only shows what kind of high-level crypto services are offered by compatible products. Low-level crypto primitives like AES, RSA, SHA, or specific elliptic curves are already always clearly announced by crypto vendors on their product datasheets. The API compliance badge is about functional compliance with a promise of portability, rather than about low-level crypto primitive support.
@@ -138,3 +140,5 @@ PSA Certified reviews the submitted evidence. Contact [PSA Certified](https://ww
 --------------
 
 *Copyright (c) 2023-2024, 2026, Arm Limited and Contributors. All rights reserved.*
+
+*Copyright 2026 GlobalPlatform, Inc. and contributors*

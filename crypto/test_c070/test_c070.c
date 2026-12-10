@@ -1,5 +1,6 @@
 /** @file
  * Copyright (c) 2024-2025, Arm Limited or its affiliates. All rights reserved.
+ * Copyright 2026 GlobalPlatform, Inc. and contributors
  * SPDX-License-Identifier : Apache-2.0
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -123,4 +124,3 @@ int32_t psa_pake_set_role_test(caller_security_t caller __UNUSED)
 
     return VAL_STATUS_SUCCESS;
 }
-

@@ -1,5 +1,6 @@
 /** @file
  * Copyright (c) 2024-2025, Arm Limited or its affiliates. All rights reserved.
+ * Copyright 2026 GlobalPlatform, Inc. and contributors
  * SPDX-License-Identifier : Apache-2.0
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -287,6 +288,70 @@ int32_t do_spake2p_rounds(psa_pake_operation_t *client, psa_pake_operation_t *se
   return VAL_STATUS_SUCCESS;
 }
 
+int32_t do_wpa3_sae_setup(psa_pake_operation_t *op, const uint8_t *user, size_t user_len,
+                          const uint8_t *peer, size_t peer_len, psa_key_id_t key,
+                          psa_pake_cipher_suite_t *cipher_suite)
+{
+    psa_status_t status;
+
+    /* Setup the WPA3-SAE operation */
+    status = val->crypto_function(VAL_CRYPTO_PAKE_SETUP, op, key, cipher_suite);
+    TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(3));
+
+    /* Set the local participant MAC address */
+    status = val->crypto_function(VAL_CRYPTO_PAKE_SET_USER, op, user, user_len);
+    TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(4));
+
+    /* Set the peer MAC address */
+    status = val->crypto_function(VAL_CRYPTO_PAKE_SET_PEER, op, peer, peer_len);
+    TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(5));
+
+    return VAL_STATUS_SUCCESS;
+}
+
+int32_t do_wpa3_sae_rounds(psa_pake_operation_t *client, psa_pake_operation_t *server)
+{
+    psa_status_t status;
+    static const uint8_t confirm_count[2] = {1, 0};
+    static const uint8_t rejected_groups[4] = {20, 0, 21, 0};
+
+    /* Exchange commit messages in both directions */
+    status = send_message(client, server, PSA_PAKE_STEP_COMMIT, 6);
+    if (status != VAL_STATUS_SUCCESS)
+        return status;
+
+    status = send_message(server, client, PSA_PAKE_STEP_COMMIT, 8);
+    if (status != VAL_STATUS_SUCCESS)
+        return status;
+
+    /* Provide the rejected group list to both participants */
+    status = val->crypto_function(VAL_CRYPTO_PAKE_INPUT, client, PSA_PAKE_STEP_SALT,
+                                  rejected_groups, sizeof(rejected_groups));
+    TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(10));
+    status = val->crypto_function(VAL_CRYPTO_PAKE_INPUT, server, PSA_PAKE_STEP_SALT,
+                                  rejected_groups, sizeof(rejected_groups));
+    TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(11));
+
+    /* Set the confirmation counter for both participants */
+    status = val->crypto_function(VAL_CRYPTO_PAKE_INPUT, client, PSA_PAKE_STEP_CONFIRM_COUNT,
+                                  confirm_count, sizeof(confirm_count));
+    TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(12));
+    status = val->crypto_function(VAL_CRYPTO_PAKE_INPUT, server, PSA_PAKE_STEP_CONFIRM_COUNT,
+                                  confirm_count, sizeof(confirm_count));
+    TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(13));
+
+    /* Exchange confirmation messages in both directions */
+    status = send_message(client, server, PSA_PAKE_STEP_CONFIRM, 14);
+    if (status != VAL_STATUS_SUCCESS)
+        return status;
+
+    status = send_message(server, client, PSA_PAKE_STEP_CONFIRM, 16);
+    if (status != VAL_STATUS_SUCCESS)
+        return status;
+
+    return VAL_STATUS_SUCCESS;
+}
+
 int32_t psa_pake_get_shared_key_test(caller_security_t caller __UNUSED)
 {
     int                     num_checks = sizeof(check1)/sizeof(check1[0]);
@@ -329,7 +394,7 @@ int32_t psa_pake_get_shared_key_test(caller_security_t caller __UNUSED)
         TEST_ASSERT_EQUAL(status, VAL_STATUS_SUCCESS, TEST_CHECKPOINT_NUM(2));
 
        /* Setup the attributes for the key */
-       if (PSA_ALG_IS_JPAKE(check1[i].alg))
+       if (PSA_ALG_IS_JPAKE(check1[i].alg) || PSA_ALG_IS_WPA3_SAE(check1[i].alg))
         {
           val->crypto_function(VAL_CRYPTO_SET_KEY_TYPE,
                                &attributes,
@@ -364,7 +429,7 @@ int32_t psa_pake_get_shared_key_test(caller_security_t caller __UNUSED)
                               check1[i].key_confirmation);
 
         /* Import the key data into the key slot */
-      if (PSA_ALG_IS_JPAKE(check1[i].alg))
+      if (PSA_ALG_IS_JPAKE(check1[i].alg) || PSA_ALG_IS_WPA3_SAE(check1[i].alg))
        {
          status = val->crypto_function(VAL_CRYPTO_IMPORT_KEY,
                                        &attributes,
@@ -373,11 +438,27 @@ int32_t psa_pake_get_shared_key_test(caller_security_t caller __UNUSED)
                                        &pw_key);
          TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(3));
 
-         status = do_jpake_setup(&user, check1[i].user_id, check1[i].peer_id, pw_key,
-                                     check1[i].user_role, &cipher_suite);
+         if (PSA_ALG_IS_WPA3_SAE(check1[i].alg))
+         {
+           /* Setup the client and server WPA3-SAE operations */
+           status = do_wpa3_sae_setup(&client, check1[i].user_id, check1[i].user_id_len,
+                                      check1[i].peer_id, check1[i].peer_id_len, pw_key,
+                                      &cipher_suite);
+           TEST_ASSERT_EQUAL(status, VAL_STATUS_SUCCESS, TEST_CHECKPOINT_NUM(4));
 
-         status = do_jpake_setup(&peer, check1[i].peer_id, check1[i].user_id, pw_key,
-                                     check1[i].peer_role, &cipher_suite);
+           status = do_wpa3_sae_setup(&server, check1[i].peer_id, check1[i].peer_id_len,
+                                      check1[i].user_id, check1[i].user_id_len, pw_key,
+                                      &cipher_suite);
+           TEST_ASSERT_EQUAL(status, VAL_STATUS_SUCCESS, TEST_CHECKPOINT_NUM(5));
+         }
+         else
+         {
+           status = do_jpake_setup(&user, check1[i].user_id, check1[i].peer_id, pw_key,
+                                   check1[i].user_role, &cipher_suite);
+
+           status = do_jpake_setup(&peer, check1[i].peer_id, check1[i].user_id, pw_key,
+                                   check1[i].peer_role, &cipher_suite);
+         }
 
          }
          else {
@@ -418,6 +499,42 @@ int32_t psa_pake_get_shared_key_test(caller_security_t caller __UNUSED)
                              &attributes,
                              check1[i].derv_alg);
 
+        if (PSA_ALG_IS_WPA3_SAE(check1[i].alg))
+        {
+          /* Set the requested size for the generated shared key */
+          val->crypto_function(VAL_CRYPTO_SET_KEY_BITS, &attributes, check1[i].derv_bits);
+
+          /* Complete the WPA3-SAE key exchange */
+          status = do_wpa3_sae_rounds(&client, &server);
+          TEST_ASSERT_EQUAL(status, VAL_STATUS_SUCCESS, TEST_CHECKPOINT_NUM(18));
+
+          /* Get the shared key using the requested output attributes */
+          status = val->crypto_function(VAL_CRYPTO_PAKE_GET_SHARED_KEY,
+                                        &client, &attributes, &shared_key);
+          TEST_ASSERT_DUAL(status, check1[i].expected_status[0],
+                          check1[i].expected_status[1], TEST_CHECKPOINT_NUM(19));
+
+          if (status == PSA_SUCCESS)
+          {
+            /* Destroy the shared key */
+            status = val->crypto_function(VAL_CRYPTO_DESTROY_KEY, shared_key);
+            TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(20));
+          }
+
+          /* Abort both WPA3-SAE operations and destroy the input key */
+          status = val->crypto_function(VAL_CRYPTO_PAKE_ABORT, &client);
+          TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(21));
+          status = val->crypto_function(VAL_CRYPTO_PAKE_ABORT, &server);
+          TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(22));
+
+          status = val->crypto_function(VAL_CRYPTO_DESTROY_KEY, pw_key);
+          TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(23));
+
+          /* Reset the key attributes */
+          val->crypto_function(VAL_CRYPTO_RESET_KEY_ATTRIBUTES, &attributes);
+          continue;
+        }
+
         if (PSA_ALG_IS_JPAKE(check1[i].alg))
         {
           /* check PSA_ERROR_BAD_STATE for psa_pake_get_shared_key */
@@ -455,6 +572,9 @@ int32_t psa_pake_get_shared_key_test(caller_security_t caller __UNUSED)
             /* Destroy the key */
             status = val->crypto_function(VAL_CRYPTO_DESTROY_KEY, pw_key);
             TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(11));
+
+            /* Reset the key attributes */
+            val->crypto_function(VAL_CRYPTO_RESET_KEY_ATTRIBUTES, &attributes);
 
        } else if (PSA_ALG_IS_SPAKE2P(check1[i].alg))
           {
@@ -506,10 +626,11 @@ int32_t psa_pake_get_shared_key_test(caller_security_t caller __UNUSED)
 
               status = val->crypto_function(VAL_CRYPTO_DESTROY_KEY, skey);
               TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(19));
-            }
 
-   }
+              /* Reset the key attributes. */
+              val->crypto_function(VAL_CRYPTO_RESET_KEY_ATTRIBUTES, &attributes);
+            }
+     }
 
   return VAL_STATUS_SUCCESS;
-
 }

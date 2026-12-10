@@ -45,7 +45,13 @@ The test suite requires access to the following peripherals:
   - One UART to print Test NSPE messages
   - One Watchdog timer to help recover from any fatal error conditions
   - Non-volatile memory support to preserve test status over watchdog timer reset. Each byte of this region must be initialised to FF at power on reset.
-  - If your implementation lacks the corresponding features, use `DISABLE_CRYPTO_PAKE`, `DISABLE_CRYPTO_1_1_0`, and `DISABLE_KEY_AGREEMENT` as appropriate. These macros are enabled in the example `platform/targets/tgt_dev_apis_tfm_an521/nspe/pal_crypto_config.h`; review them for your implementation before running compliance tests.
+  - If your implementation lacks the corresponding features, use `DISABLE_CRYPTO_PAKE`, `DISABLE_CRYPTO_1_1_0`, `DISABLE_CRYPTO_1_4_1`, and `DISABLE_KEY_AGREEMENT` as appropriate. These macros are enabled in the example `platform/targets/tgt_dev_apis_tfm_an521/nspe/pal_crypto_config.h`; review them for your implementation before running compliance tests.
+
+### Crypto API 1.4.1 and PQC configuration
+
+CRYPTO v1.4.1 ACS BETA adds tests for Crypto API 1.4.1 and the PQC Extension. Enable only the algorithms and key types implemented by the target. The relevant target configuration macros include `ARCH_TEST_WPA3_SAE`, `ARCH_TEST_ML_KEM`, `ARCH_TEST_ML_DSA`, `ARCH_TEST_SLH_DSA`, `ARCH_TEST_LMS`, `ARCH_TEST_HSS`, `ARCH_TEST_XMSS`, and `ARCH_TEST_XMSS_MT`. The corresponding PSA headers must define the selected API types, algorithms, key types, and operation objects.
+
+Define `DISABLE_CRYPTO_1_4_1` when the implementation does not provide the Crypto API 1.4.1 entry points. Algorithm configuration remains independent: enabling a feature macro asserts that the target headers and implementation support that feature. A skipped test is not evidence that the feature is compliant.
 
 
 ## List of PAL APIs
@@ -78,3 +84,5 @@ The PSA API Compliance tests are distributed under the Apache License, Version 2
 --------------
 
 *Copyright (c) 2019-2026, Arm Limited and Contributors. All rights reserved.*
+
+*Copyright 2026 GlobalPlatform, Inc. and contributors*

@@ -16,6 +16,19 @@ CRYPTO:
 |test_c067 | psa_key_derivation_verify_bytes is unimplemented in TF-M/mbed-crypto. So the test has not been verified. | https://github.com/Mbed-TLS/mbedtls/issues/7135 |
 |test_c068 | psa_key_derivation_verify_key is unimplemented in TF-M/mbed-crypto. So the test has not been verified. | https://github.com/Mbed-TLS/mbedtls/issues/7135 |
 
+## Current Release Skipped Tests
+
+CRYPTO:
+
+The following tests could not be validated for the CRYPTO v1.4.1 ACS BETA release because no reference implementation supporting these APIs was available:
+
+| Test | Skip description |
+|------|------------------|
+| test_c082 | No reference implementation was available. |
+| test_c083 | No reference implementation was available. |
+| test_c084 | No reference implementation was available. |
+| test_c085 | No reference implementation was available. |
+
 ## License
 
 The PSA API Compliance tests are distributed under the Apache License, Version 2.0.
@@ -23,3 +36,5 @@ The PSA API Compliance tests are distributed under the Apache License, Version 2
 --------------
 
 *Copyright (c) 2021-2024, 2026, Arm Limited and Contributors. All rights reserved.*
+
+*Copyright 2026 GlobalPlatform, Inc. and contributors*

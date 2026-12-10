@@ -1,5 +1,6 @@
 /** @file
  * Copyright (c) 2019-2021, 2025, Arm Limited or its affiliates. All rights reserved.
+ * Copyright 2026 GlobalPlatform, Inc. and contributors
  * SPDX-License-Identifier : Apache-2.0
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -50,6 +51,19 @@ int32_t psa_sign_hash_test(caller_security_t caller __UNUSED)
 
     for (i = 0; i < num_checks; i++)
     {
+#if defined(ARCH_TEST_ML_DSA) || defined(ARCH_TEST_SLH_DSA)
+        uint8_t second_signature[PSA_SIGNATURE_MAX_SIZE];
+        size_t second_signature_length = 0;
+        int32_t deterministic_hash = 0;
+#ifdef ARCH_TEST_ML_DSA
+        deterministic_hash = PSA_ALG_IS_DETERMINISTIC_HASH_ML_DSA(check1[i].alg);
+#endif
+#ifdef ARCH_TEST_SLH_DSA
+        deterministic_hash |= PSA_ALG_IS_DETERMINISTIC_HASH_SLH_DSA(check1[i].alg);
+#endif
+#endif
+        const uint8_t *signature = check1[i].expected_signature;
+
         val->print(TEST, "Check %d: ", g_test_count++);
         val->print(TEST, check1[i].test_desc, 0);
 
@@ -59,6 +73,8 @@ int32_t psa_sign_hash_test(caller_security_t caller __UNUSED)
 
         /* Setup the attributes for the key */
         val->crypto_function(VAL_CRYPTO_SET_KEY_TYPE, &attributes, check1[i].type);
+        if (check1[i].bits != 0)
+            val->crypto_function(VAL_CRYPTO_SET_KEY_BITS, &attributes, check1[i].bits);
         if (check1[i].alg == PSA_ALG_ECDSA_ANY)
         {
          val->crypto_function(VAL_CRYPTO_SET_KEY_ALGORITHM, &attributes,
@@ -98,20 +114,41 @@ int32_t psa_sign_hash_test(caller_security_t caller __UNUSED)
         TEST_ASSERT_EQUAL(get_signature_length, check1[i].expected_signature_length,
                           TEST_CHECKPOINT_NUM(6));
 
+#if defined(ARCH_TEST_ML_DSA) || defined(ARCH_TEST_SLH_DSA)
+        if (deterministic_hash != 0)
+        {
+            /* Deterministic algorithms must produce the same signature */
+            status = val->crypto_function(VAL_CRYPTO_SIGN_HASH, key, check1[i].alg, check1[i].hash,
+                                          check1[i].hash_length, second_signature,
+                                          sizeof(second_signature), &second_signature_length);
+            TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(7));
+
+            TEST_ASSERT_EQUAL(second_signature_length, get_signature_length,
+                              TEST_CHECKPOINT_NUM(8));
+            TEST_ASSERT_MEMCMP(second_signature, check1[i].signature, get_signature_length,
+                               TEST_CHECKPOINT_NUM(9));
+        }
+#endif
+
 
         /* Destroy a key and restore the slot to its default state */
         status = val->crypto_function(VAL_CRYPTO_DESTROY_KEY, key);
-        TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(7));
+        TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(10));
 
        /* verify the expected signature for the hash */
        memset(&attributes, 0, sizeof(psa_key_attributes_t));
        val->crypto_function(VAL_CRYPTO_SET_KEY_TYPE,        &attributes, check1[i].type);
+       if (check1[i].bits != 0)
+           val->crypto_function(VAL_CRYPTO_SET_KEY_BITS, &attributes, check1[i].bits);
        val->crypto_function(VAL_CRYPTO_SET_KEY_ALGORITHM,   &attributes, check1[i].alg);
        val->crypto_function(VAL_CRYPTO_SET_KEY_USAGE_FLAGS, &attributes, PSA_KEY_USAGE_VERIFY_HASH);
        /* Import the key data into the key slot */
        status = val->crypto_function(VAL_CRYPTO_IMPORT_KEY, &attributes, check1[i].data,
                                       check1[i].data_length, &key);
-       TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(8));
+       TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(11));
+
+       if (signature == NULL)
+           signature = check1[i].signature;
 
 	  /* Verify the signature a hash or short message using a public key */
        status = val->crypto_function(VAL_CRYPTO_VERIFY_HASH,
@@ -119,12 +156,12 @@ int32_t psa_sign_hash_test(caller_security_t caller __UNUSED)
                                  check1[i].alg,
                                  check1[i].hash,
                                  check1[i].hash_length,
-                                 check1[i].expected_signature,
+                                 signature,
                                  check1[i].expected_signature_length);
-       TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(9));
+       TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(12));
        /* Destroy the key */
        status = val->crypto_function(VAL_CRYPTO_DESTROY_KEY, key);
-       TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(10));
+       TEST_ASSERT_EQUAL(status, PSA_SUCCESS, TEST_CHECKPOINT_NUM(13));
 
        if (valid_test_input_index < 0)
             valid_test_input_index = i;
@@ -178,4 +215,3 @@ int32_t psa_sign_hash_negative_test(caller_security_t caller __UNUSED)
 
     return VAL_STATUS_SUCCESS;
 }
-
